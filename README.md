@@ -1,126 +1,118 @@
 # brand-ai-visibility
 
-Markanızın **ChatGPT (OpenAI), Gemini, Claude ve Perplexity** cevaplarında ne kadar göründüğünü,
-**mümkün olan en düşük maliyetle** ölçen bağımlılıksız Node.js CLI.
+Checks how often ChatGPT, Gemini, Claude and Perplexity mention your brand when someone asks a
+question you care about, and tries to do it as cheaply as possible.
 
-Bir soru sorulur (ör. *"What are the best tools to track who opens and reads a PDF or pitch deck?"*),
-cevaplar toplanır, markanın geçip geçmediği, listedeki sırası, atıf alıp almadığı ve rakiplerin
-kaç kez geçtiği hesaplanır.
+You give it a brand and one or more questions. It asks each provider a few times and tells you
+whether the brand showed up, where in the list, whether it was cited, and which competitors
+appeared instead. No dependencies, just Node 20+.
 
-## Maliyet neden düşük?
-
-| Karar | Etkisi |
-|---|---|
-| Marka tespiti, sıra ve rakip sayımı **lokal** (regex) | Judge/analiz LLM çağrısı yok |
-| En ucuz modeller, çıktı token sınırı (`--maxTokens 350`) | Pahalı kalem olan output token azalır |
-| **Disk cache** (soru + model + sample bazında) | Aynı istek iki kez ücretlenmez |
-| **Batch modu** (`submit` / `collect`) | OpenAI, Anthropic, Gemini'de ~%50 indirim |
-| Gemini thinking kapalı | Görünmeyen düşünme token'ı yok |
-| Web search **varsayılan kapalı** | Arama maliyeti ~10× artırır, bilinçli açılır |
-
-Kabaca rakamlar (20 soru, 3 sample, 1 müşteri, haftalık): **aramasız ~$0.4**, **aramalı ~$4–6**.
-Ayrıntılı, değiştirilebilir model: [`docs/maliyet-modeli.xlsx`](docs/maliyet-modeli.xlsx).
-Fiyatlar yaklaşıktır; kullanmadan önce güncel fiyat sayfalarıyla doğrula.
-
-## Kurulum
-
-Node.js **20+** gerekir. Bağımlılık yok.
+## Setup
 
 ```bash
-git clone <repo-url> && cd brand-ai-visibility
-cp .env.example .env     # anahtarları doldur (kullanmadığın servisi boş bırak)
-npm test                 # (opsiyonel) testler gerçek API çağırmaz
+git clone <repo-url>
+cd brand-ai-visibility
+cp .env.example .env     # add your keys, providers without one are skipped
+npm test                 # optional, never touches a real API
 ```
 
-## Kullanım
+## Usage
 
 ```bash
-# Anlık sorgu
+# ask everything right now
 node bin/visibility.js run --brand papertrack --alias "paper track,papertrack.io" \
   --competitors "DocSend,Papermark,Pitch"
 
-# Batch (ucuz): akşam gönder, sonra topla
+# batch mode: cheaper, results arrive later
 node bin/visibility.js submit  --brand papertrack --samples 5
-node bin/visibility.js collect --brand papertrack --samples 5   # AYNI argümanlarla
+node bin/visibility.js collect --brand papertrack --samples 5   # same arguments as submit
 
-# Birden çok soru
+# questions from a file, one per line
 node bin/visibility.js run --brand papertrack --questions-file questions.txt
 
-# Web search (model aynı kalır) – önce küçük deneme!
+# with web search (same models, see below)
 node bin/visibility.js run --brand papertrack --search all --samples 1 --maxSearches 2
 ```
 
-`npm link` ile `brand-visibility` komutu olarak da kullanılabilir.
+`npm link` gives you a `brand-visibility` command if you prefer that.
 
-| Seçenek | Açıklama |
+| Option | |
 |---|---|
-| `--brand` | Marka adı (**zorunlu**) |
-| `--alias "a,b"` | Takma adlar / alan adı |
-| `--q "soru"` | Soru (tekrarlanabilir). Yoksa örnek soru kullanılır |
-| `--questions-file f` | Satır başına bir soru (`#` yorum) |
-| `--samples n` | Soru × servis başına örnek sayısı (varsayılan 3) |
-| `--providers "a,b"` | `openai,gemini,anthropic,perplexity` |
-| `--competitors "a,b"` | Rakip adları (lokal sayım) |
-| `--maxTokens n` | Çıktı token sınırı (varsayılan 350) |
-| `--search liste\|all` | Web search aç, ör. `openai,anthropic` |
-| `--maxSearches n` | İstek başına arama üst sınırı (varsayılan 2) |
-| `--fresh` | Cache'i yok say |
+| `--brand` | brand to look for (required) |
+| `--alias "a,b"` | other names or the domain |
+| `--q "question"` | a question, can be repeated. Without any, a sample question is used |
+| `--questions-file f` | one question per line, `#` starts a comment |
+| `--samples n` | answers per question and provider, default 3 |
+| `--providers "a,b"` | any of `openai,gemini,anthropic,perplexity` |
+| `--competitors "a,b"` | competitor names to count |
+| `--maxTokens n` | output token cap, default 350 |
+| `--search list\|all` | turn on web search, e.g. `openai,anthropic` |
+| `--maxSearches n` | max searches per request, default 2 |
+| `--fresh` | ignore the cache |
 
-Anahtarı olmayan servis uyarıyla atlanır. Çıktı bir özet tablosu (bahsedilme oranı, ortalama sıra,
-atıf, arama sayısı, maliyet) ve `.visibility/results.json` dosyasıdır. Cache, bekleyen batch'ler ve
-sonuçlar `.visibility/` klasöründe tutulur (git'e girmez).
+The output is a summary table (mention rate, average position, citations, searches, cost) and
+`.visibility/results.json`. Cache, pending batches and results all live in `.visibility/`, which
+git ignores.
 
-### Batch notları
-- `submit` tekrar çalıştırılırsa cache'teki veya zaten bekleyen batch'teki istekler **yeniden gönderilmez**.
-- `collect`, bitmemiş batch'leri `pending` olarak gösterir; sonra tekrar çalıştırılabilir.
-- Perplexity için batch indirimi yok, `submit` sırasında anlık çalışır.
+## Keeping the cost down
 
-### Web search notları
-OpenAI'de arama için Responses API (`web_search` aracı), Anthropic'te `web_search` aracı, Gemini'de
-`google_search` grounding kullanılır. Model değişmez, ama arama açıkken çıktı sınırı 800 token'a çıkar
-ve sonuçlar aramasız cache'ten **ayrı** tutulur.
+- Brand matching, ranking and competitor counting happen locally. No second LLM call to judge answers.
+- Cheap models by default, and a cap on output tokens, since output is the expensive part.
+- Every answer is cached on disk, so repeating a run costs nothing.
+- Batch mode takes about 50% off on OpenAI, Anthropic and Gemini.
+- Gemini's thinking is switched off.
+- Web search is off unless you ask for it, because it multiplies the cost by roughly ten.
 
-## Mimari
+For 20 questions at 3 samples across all four providers I get about $0.40 a week without search
+and $4 to $6 with it. There's a spreadsheet with the model behind those numbers in
+[`docs/cost-model.xlsx`](docs/cost-model.xlsx). Prices in it are approximations, check them
+against the providers' pricing pages before relying on them.
+
+### Batch mode
+
+`submit` skips anything that's already cached or sitting in a pending batch, so running it twice
+doesn't send duplicates. `collect` shows unfinished batches as pending and you can run it again
+later. Perplexity has no batch discount, so `submit` just calls it directly.
+
+### Web search
+
+OpenAI goes through the Responses API with the `web_search` tool, Anthropic uses its `web_search`
+tool, Gemini uses `google_search` grounding. The model doesn't change, but the output cap goes up
+to 800 tokens and the results are cached separately from the no-search ones.
+
+## Layout
 
 ```
-bin/visibility.js    giriş noktası
-src/cli/             argüman ayrıştırma, .env, yardım, komut yönlendirme
-src/commands/        run · submit · collect
-src/core/            jobs, analyze, cost, report, store, config, context (ağ yok)
-src/providers/       openai · gemini · anthropic · perplexity (aynı arayüz, tek dosya/servis)
-src/lib/http.js      fetch sarmalayıcıları
-test/unit, test/e2e  birim + uçtan uca testler (gerçek ağ yok)
-tests-support/       4 servisin sahte API sunucusu
-docs/                mimari ve maliyet modeli
+bin/visibility.js    entry point
+src/cli/             argument parsing, .env, help
+src/commands/        run, submit, collect
+src/core/            jobs, analysis, cost, report, store, config (no network)
+src/providers/       one file per provider, same interface
+src/lib/http.js      fetch helpers
+test/unit, test/e2e  tests, no real network
+tests-support/       fake versions of the four APIs
+docs/                architecture notes and the cost model
 ```
 
-Katmanlar, veri akışı ve **yeni servis ekleme** adımları: [`docs/architecture.md`](docs/architecture.md).
-Katkı rehberi: [`CONTRIBUTING.md`](CONTRIBUTING.md) · Değişiklikler: [`CHANGELOG.md`](CHANGELOG.md).
+More in [`docs/architecture.md`](docs/architecture.md), including how to add a provider.
+See also [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CHANGELOG.md`](CHANGELOG.md).
 
-## Test
+## Limitations
 
-```bash
-npm test
-```
+- It hasn't been run against the real APIs yet. The fake server in the tests follows the
+  providers' docs, nothing more.
+- Cheap API models aren't what people see in the apps (system prompts, memory, location, when the
+  app decides to search). Use the numbers to watch a trend from week to week, not as an absolute
+  rate. Now and then run a check with `--search` and a stronger model (`*_MODEL` env vars) to see
+  how far off the cheap setup is.
+- Things I couldn't confirm: the shape of Gemini's batch results (the docs contradict each other,
+  both variants are handled), whether Anthropic's batch API accepts the search tool, whether
+  Haiku 5.5 supports it, whether batch pricing applies to search fees, and whether OpenAI accepts
+  `max_tool_calls`. If it rejects it, delete that line in `src/providers/openai.js`.
+- Prices and default models are in each provider's file under `src/providers/`.
 
-Testler sahte bir HTTP sunucusuna karşı çalışır; `run`, `submit` → `collect`, arama modu, cache ve
-hata yakalama akışlarını kapsar. **Gerçek API'lere karşı test edilmedi**: sahte sunucu, servis
-dokümanlarındaki şemalara göre yazıldı.
+## Maybe later
 
-## Bilinen sınırlar ve doğrulanmamış noktalar
-
-- **Temsil gücü:** Ucuz modeller ve API'nin kendisi, son kullanıcının uygulamada gördüğünden farklı
-  olabilir (uygulama sistem promptu, hafıza, konum, arama davranışı). Sonuçlar **mutlak oran** için
-  değil, haftadan haftaya **trend** için güvenilirdir. Gerçek davranışa yakınlık için ara sıra
-  `--search` ve daha güçlü modellerle (`*_MODEL` env) kalibrasyon turu çalıştır.
-- **Gemini batch sonuç şeması** dokümanda tutarsız; hem inline hem dosya çıktısı destekleniyor ama
-  ilk gerçek `collect`'te doğrulanmalı.
-- Anthropic batch'inde arama aracının çalışması, Haiku 5.5'in web search desteği ve arama ücretine
-  batch indirimi uygulanıp uygulanmadığı **doğrulanmadı**.
-- OpenAI `max_tool_calls` parametresi hata verirse `src/providers/openai.js` içinde kaldırılabilir.
-- Fiyatlar ve model adları her servisin `src/providers/<ad>.js` dosyasındaki `defaults` alanında; güncel değerlerle değiştir.
-
-## Yol haritası
-- Çoklu müşteri (`customers.json`) ve müşteriler arası ortak cache
-- Servis başına ayrı sample sayısı
-- Haftalık trend için SQLite geçmişi
+- several customers in one run, with a shared cache
+- a different sample count per provider
+- SQLite history for weekly trends

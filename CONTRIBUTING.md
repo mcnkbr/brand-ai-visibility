@@ -1,35 +1,31 @@
-# Katkı rehberi
-
-## Geliştirme ortamı
+# Contributing
 
 ```bash
-git clone <repo-url> && cd brand-ai-visibility
-nvm use          # Node 20+ (.nvmrc)
-npm test         # bağımlılık kurulumu gerekmez
+nvm use      # Node 20+, see .nvmrc
+npm test     # nothing to install
 ```
 
-Testler **gerçek API çağırmaz**; `tests-support/mock-server.js` içindeki sahte sunucuya karşı çalışır.
-Gerçek anahtarla deneme yapmak istersen `.env.example` dosyasını `.env` olarak kopyala (`.env` git'e girmez).
+The tests talk to the fake server in `tests-support/mock-server.js`, never to a real API. If you
+want to try real keys, copy `.env.example` to `.env` (it's gitignored).
 
-## Dal ve commit düzeni
+## Branches and commits
 
-- `main` her zaman yeşil olmalı. Değişiklikleri kısa ömürlü dallarda yap:
-  `feat/...`, `fix/...`, `refactor/...`, `docs/...`
-- Commit mesajları [Conventional Commits](https://www.conventionalcommits.org/) biçiminde:
-  `feat: ...`, `fix: ...`, `refactor: ...`, `test: ...`, `docs: ...`, `chore: ...`
-- Her commit tek başına anlamlı olmalı ve testleri geçirmeli.
+Keep `main` green and work in short-lived branches (`feat/...`, `fix/...`, `refactor/...`,
+`docs/...`). Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
+`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`. Each commit should make sense on its own
+and pass the tests.
 
-## Pull request kontrol listesi
+## Before opening a PR
 
-- [ ] `npm test` geçiyor
-- [ ] Yeni davranış için test eklendi (servis eklendiyse `adapters.test.js` otomatik kapsar, e2e akış testi yaz)
-- [ ] `CHANGELOG.md` → `[Unreleased]` bölümü güncellendi
-- [ ] Cache anahtar formatı değiştiyse bu bilinçli ve belgelendi (eski cache geçersiz olur)
-- [ ] Fiyat/model varsayılanı değiştiyse kaynak PR açıklamasında
+- `npm test` passes
+- new behaviour has a test (a new provider is covered by `adapters.test.js`, add an e2e flow too)
+- `CHANGELOG.md` has a line under Unreleased
+- if the cache key format changed, say so, because it invalidates existing caches
+- if you changed prices or default models, link where the numbers came from
 
-## Kodlama notları
+## Notes
 
-- Bağımlılık eklemeyin; proje bilerek yalnızca Node yerleşiklerini kullanır.
-- Mimari ve yeni servis ekleme adımları için bkz. [docs/architecture.md](docs/architecture.md).
-- Doğrulanamayan varsayımları (fiyat, API şeması) koda yorum olarak ve README'deki
-  "Bilinen sınırlar" bölümüne yazın; kesinmiş gibi sunmayın.
+No runtime dependencies, please. The project only uses what Node ships with. How the pieces fit
+together and how to add a provider is in [docs/architecture.md](docs/architecture.md). If you
+couldn't verify an assumption (a price, an API response shape), put that in a comment and in the
+README's limitations list rather than writing it as fact.

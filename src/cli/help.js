@@ -1,27 +1,27 @@
-export const HELP = `brand-visibility – AI servislerinde marka görünürlüğü (düşük maliyetli)
+export const HELP = `brand-visibility: check how often AI assistants mention your brand
 
-Kullanım:
-  brand-visibility <run|submit|collect> --brand <marka> [seçenekler]
+usage:
+  brand-visibility <run|submit|collect> --brand <name> [options]
 
-Komutlar:
-  run       anlık sorgu (hepsi senkron)
-  submit    OpenAI/Anthropic/Gemini için batch aç (~%50 ucuz), Perplexity'yi anlık çalıştır
-  collect   bekleyen batch'leri kontrol et, biteni indir, raporu bas
+commands:
+  run       ask everything right now
+  submit    open batches for OpenAI/Anthropic/Gemini (about half price), call Perplexity directly
+  collect   poll pending batches, fetch the finished ones, print the report
 
-Seçenekler:
-  --brand <ad>              marka adı (zorunlu)
-  --alias "a,b"             marka takma adları / alan adı
-  --q "soru"                soru (tekrarlanabilir)
-  --questions-file <dosya>  satır başına bir soru (# ile yorum)
-  --samples <n>             soru başına örnek sayısı (varsayılan 3)
+options:
+  --brand <name>            brand to look for (required)
+  --alias "a,b"             other names or the domain
+  --q "question"            a question, can be repeated
+  --questions-file <file>   one question per line, # starts a comment
+  --samples <n>             answers per question and provider (default 3)
   --providers "a,b"         openai,gemini,anthropic,perplexity
-  --competitors "a,b"       rakip adları (lokal sayım)
-  --maxTokens <n>           çıktı token sınırı (varsayılan 350)
-  --search <liste|all>      web search aç (ör. openai,anthropic veya all) – maliyeti ~10x artırır
-  --maxSearches <n>         istek başına arama üst sınırı (varsayılan 2)
-  --fresh                   cache'i yok say
-  -h, --help                bu yardım
+  --competitors "a,b"       competitor names to count
+  --maxTokens <n>           output token cap (default 350)
+  --search <list|all>       turn on web search, e.g. openai,anthropic or all (roughly 10x the cost)
+  --maxSearches <n>         max searches per request (default 2)
+  --fresh                   ignore the cache
+  -h, --help                show this
 
-collect'e submit'teki ile AYNI --q/--samples/--providers/--maxTokens/--search verilmeli.
-Anahtarlar: OPENAI_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY, PERPLEXITY_API_KEY (.env desteklenir).
+Give collect the same --q/--samples/--providers/--maxTokens/--search you gave submit.
+Keys: OPENAI_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY, PERPLEXITY_API_KEY (a .env file works too).
 `;

@@ -1,4 +1,4 @@
-// Programatik kullanım için genel API: import { parseOptions, createContext, run } from 'brand-ai-visibility'
+// public API for using this from code: import { parseOptions, createContext, run } from 'brand-ai-visibility'
 export { parseOptions } from './cli/options.js';
 export { createContext } from './core/context.js';
 export { buildConfig } from './core/config.js';

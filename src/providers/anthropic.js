@@ -27,8 +27,8 @@ export const anthropic = {
   defaults: {
     modelEnv: 'ANTHROPIC_MODEL', model: 'claude-haiku-5-5',
     baseUrlEnv: 'ANTHROPIC_BASE_URL', baseUrl: 'https://api.anthropic.com',
-    price: [1.0, 5.0],    // $/1M token – YAKLAŞIK, doğrulanmadı
-    searchFee: 0.01,      // $10/1000 arama
+    price: [1.0, 5.0],    // $ per 1M tokens, rough and unchecked
+    searchFee: 0.01,      // $10 per 1000 searches
   },
   headers: (env) => ({ 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }),
   syncUrl: ({ cfg }) => `${cfg.anthropic.baseUrl}/v1/messages`,

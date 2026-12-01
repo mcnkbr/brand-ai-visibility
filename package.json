@@ -1,7 +1,7 @@
 {
   "name": "brand-ai-visibility",
   "version": "0.1.0",
-  "description": "Markanızın ChatGPT, Gemini, Claude ve Perplexity cevaplarında ne kadar göründüğünü düşük maliyetle ölçen Node.js CLI",
+  "description": "CLI that measures how often ChatGPT, Gemini, Claude and Perplexity mention your brand, built to cost as little as possible",
   "type": "module",
   "private": true,
   "main": "src/index.js",

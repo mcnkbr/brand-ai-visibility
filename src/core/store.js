@@ -6,14 +6,14 @@ import { isSearch, maxTok } from '../providers/index.js';
 export const hash = (...parts) => createHash('sha1').update(parts.join('|')).digest('hex');
 
 /**
- * Cache anahtarı: servis, model, token sınırı, soru ve sample numarası. Arama kapalıyken
- * format sabit kalır; arama açıkken ayrı anahtar üretilir (sonuçlar karışmaz).
+ * Cache key: provider, model, token limit, question and sample number. With search off
+ * the format is unchanged so old caches keep working; search gets separate keys.
  */
 export function keyOf(p, q, i, { opts, cfg }) {
   return hash(p, cfg[p].model, maxTok(opts, p), q, i, ...(isSearch(opts, p) ? ['search', opts.maxSearches] : []));
 }
 
-/** Tüm çalışma verisi tek klasörde (.visibility/): cache, bekleyen batch'ler, results.json */
+/** Everything the tool writes goes in one folder (.visibility/): cache, pending batches, results.json */
 export function createStore(dir) {
   const cacheDir = join(dir, 'cache');
   const stateFile = join(dir, 'batches.json');

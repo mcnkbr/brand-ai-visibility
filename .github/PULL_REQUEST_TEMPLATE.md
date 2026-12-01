@@ -1,10 +1,10 @@
-## Ne değişti?
+## What changed
 
-<!-- Kısaca neyi, neden değiştirdiğini yaz -->
+<!-- what and why, in a few lines -->
 
-## Kontrol listesi
+## Checklist
 
-- [ ] `npm test` geçiyor
-- [ ] Yeni davranış için test eklendi
-- [ ] `CHANGELOG.md` → `[Unreleased]` güncellendi
-- [ ] Cache anahtar formatı / fiyat varsayılanı değiştiyse açıklandı
+- [ ] `npm test` passes
+- [ ] tests added for new behaviour
+- [ ] `CHANGELOG.md` updated under Unreleased
+- [ ] cache key format or price defaults changed? Explained above

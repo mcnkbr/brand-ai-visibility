@@ -1,82 +1,72 @@
-# Mimari
+# Architecture
 
-Bağımlılık yok; katmanlar yukarıdan aşağıya doğru çağırır, ters yönde import yoktur.
+Layers only call downward, nothing imports back up.
 
 ```
 bin/visibility.js
-      │
-      ▼
-src/cli/            argüman ayrıştırma, .env, yardım, komut yönlendirme
-      │
-      ▼
-src/commands/       run · submit · collect  (iş akışları)
-      │
-      ├──────────────► src/core/   jobs · analyze · cost · report · store · config · context
-      │                              (saf mantık + çalışma verisi; ağ yok)
-      ▼
-src/providers/      openai · gemini · anthropic · perplexity  (aynı arayüz, tek dosya/servis)
-      │
-      ▼
-src/lib/http.js     fetch sarmalayıcıları
+  -> src/cli/          args, .env, help, picks the command
+  -> src/commands/     run, submit, collect
+  -> src/core/         jobs, analyze, cost, report, store, config, context (no network)
+  -> src/providers/    openai, gemini, anthropic, perplexity
+  -> src/lib/http.js   fetch helpers
 ```
 
-`src/constants.js` (sistem promptu, varsayılan soru, batch indirim çarpanı) ve `src/index.js`
-(programatik kullanım için genel API) katmanların dışındadır.
+`src/constants.js` and `src/index.js` (the public API) sit outside the layers.
 
-## Veri akışı
+## How a run goes
 
-1. `cli` seçenekleri (`opts`) ayrıştırır ve bir **bağlam** (`ctx`) oluşturur:
-   `{ opts, env, cfg, store, analyze, log, table }`. Tüm modüller bu bağlamı alır; global durum yoktur,
-   bu yüzden `env`, çalışma dizini ve log testlerde enjekte edilebilir.
-2. `core/jobs.buildJobs` soru × servis × sample kombinasyonlarını üretir, her birine bir **cache anahtarı** verir.
-3. Komut, işi anlık (`run`) ya da batch olarak (`submit` → `collect`) çalıştırır; ham cevaplar
-   `.visibility/cache/` altına yazılır.
-4. `core/jobs.toResult` ham cevabı **lokal** analizden geçirir (marka, sıra, atıf, rakip, maliyet).
-5. `core/report` özet tabloyu basar ve `.visibility/results.json` dosyasını yazar.
+1. The CLI parses the options and builds a context: `{ opts, env, cfg, store, analyze, log, table }`.
+   Everything takes this context instead of reaching for globals, which is what lets the tests
+   swap in a fake env, a temp directory and a silent logger.
+2. `core/jobs.buildJobs` expands question x provider x sample, and gives each job a cache key.
+3. A command runs the jobs directly (`run`) or through batches (`submit` then `collect`). Raw
+   answers are written to `.visibility/cache/`.
+4. `core/jobs.toResult` analyses each answer locally: brand, position, citations, competitors, cost.
+5. `core/report` prints the summary and writes `.visibility/results.json`.
 
-## Çalışma verisi (`.visibility/`, git'e girmez)
+## Files in `.visibility/`
 
-| Yol | İçerik |
+| Path | What's in it |
 |---|---|
-| `cache/<sha1>.json` | Ham servis cevabı `{ text, citations, searches, inTok, outTok, batch? }` |
-| `batches.json` | Bekleyen/biten batch'ler: `{ provider, model, id, status, map: { cid → { q, i, key } } }` |
-| `results.json` | Son raporun özeti ve tüm sonuçlar |
+| `cache/<sha1>.json` | raw answer: `{ text, citations, searches, inTok, outTok, batch? }` |
+| `batches.json` | batches, pending or done: `{ provider, model, id, status, map: { cid: { q, i, key } } }` |
+| `results.json` | the last report |
 
-**Cache anahtarı** = `sha1(servis | model | maxTokens | soru | sample [| 'search' | maxSearches])`.
-Arama kapalıyken format sabit kalır (geriye uyum testle korunur); arama açıkken ayrı anahtar üretilir.
+The cache key is `sha1(provider | model | maxTokens | question | sample)`, with `| search | maxSearches`
+appended when search is on. The format with search off is kept stable on purpose (there's a test),
+so caches survive upgrades.
 
-## Servis adaptörü arayüzü
+## Provider interface
 
-Her servis `src/providers/<ad>.js` içinde şu şekli dışa aktarır:
+Each provider file exports an object with these fields:
 
-| Alan | Açıklama |
+| Field | |
 |---|---|
-| `name` | Kayıt anahtarıyla aynı olmalı |
-| `keyEnv` | API anahtarı env adı |
-| `batchable` | Batch API'si (ve indirimi) var mı |
-| `defaults` | `model`, `modelEnv`, `baseUrl`, `baseUrlEnv`, `price: [input, output]` ($/1M token), opsiyonel `searchFee`, `extraIn`, `perRequest` |
-| `headers(env)` | Kimlik doğrulama başlıkları |
-| `syncUrl(ctx)` | Anlık istek URL'i |
-| `body(q, ctx)` | İstek gövdesi (arama açıkken araç eklenir, **model değişmez**) |
-| `parse(json)` | → `{ text, citations, searches, inTok, outTok }` |
-| `submitBatch(reqs, ctx)` | `reqs = [{ cid, q }]` → batch id (yalnızca `batchable`) |
-| `collectBatch(id, cids, ctx)` | → `{ status: 'pending'\|'done'\|'failed', results, note }` (yalnızca `batchable`) |
+| `name` | same as its key in the registry |
+| `keyEnv` | env var holding the API key |
+| `batchable` | has a batch API worth using |
+| `defaults` | `model`, `modelEnv`, `baseUrl`, `baseUrlEnv`, `price: [in, out]` ($ per 1M tokens), and optionally `searchFee`, `extraIn`, `perRequest` |
+| `headers(env)` | auth headers |
+| `syncUrl(ctx)` | URL for a direct request |
+| `body(q, ctx)` | request body. With search on it adds the tool but keeps the model |
+| `parse(json)` | returns `{ text, citations, searches, inTok, outTok }` |
+| `submitBatch(reqs, ctx)` | takes `[{ cid, q }]`, returns a batch id. Only if `batchable` |
+| `collectBatch(id, cids, ctx)` | returns `{ status: 'pending' \| 'done' \| 'failed', results, note }`. Only if `batchable` |
 
-`test/unit/adapters.test.js` bu sözleşmeyi her kayıtlı servis için otomatik doğrular.
+`test/unit/adapters.test.js` checks every registered provider against this list.
 
-### Yeni servis ekleme
+### Adding a provider
 
-1. `src/providers/<ad>.js` dosyasını yukarıdaki şekle göre yaz.
-2. `src/providers/index.js` içindeki `PROVIDERS` nesnesine ekle. Servis listesi, `BATCHABLE`, anahtar env'i,
-   varsayılan model/fiyat ve CLI doğrulaması buradan otomatik türetilir.
-3. `tests-support/mock-server.js` içine servisin sahte uçlarını ekle ve `test/e2e/flows.test.js` içinde
-   bir akış testi yaz. Testler gerçek API çağırmaz.
-4. `.env.example` ve README'deki seçenek/anahtar listesini güncelle.
+1. Write `src/providers/<name>.js` with the fields above.
+2. Add it to `PROVIDERS` in `src/providers/index.js`. The provider list, `BATCHABLE`, key env var,
+   default model and prices, and CLI validation are all derived from there.
+3. Add its routes to `tests-support/mock-server.js` and a flow to `test/e2e/flows.test.js`.
+4. Mention it in `.env.example` and the README.
 
-## Tasarım kararları
+## A few decisions
 
-- **Marka tespiti lokal.** Analiz için LLM çağrısı yok; maliyetin en büyük kalemi zaten cevap üretimi.
-- **Arama modeli değiştirmez.** OpenAI'de arama için Responses API kullanılır (Chat Completions'ta arama
-  ayrı bir "search" modeli ister); böylece aynı model aramalı/aramasız karşılaştırılabilir.
-- **Hata izolasyonu.** Bir servisin hatası diğerlerini durdurmaz, rapora `errors` olarak yazılır.
-- **Servis başına sıralı, servisler arası paralel.** Rate limit dostu.
+- Analysis is local. Judging answers with another LLM call would add cost for something a regex does fine.
+- Search keeps the model fixed. OpenAI's Chat Completions wants a special search model, so with
+  search on we use the Responses API instead. That way you can compare the same model with and without search.
+- A failing provider doesn't stop the rest, its errors end up in the report.
+- Requests are sequential per provider and parallel across providers, which is gentler on rate limits.

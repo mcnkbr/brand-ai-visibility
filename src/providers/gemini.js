@@ -14,7 +14,7 @@ function parse(d) {
   const gm = c?.groundingMetadata;
   return {
     text: c?.content?.parts?.map((p) => p.text ?? '').join('') ?? '',
-    // web.title çoğunlukla site alan adı, uri ise yönlendirme linki: ikisini birlikte sakla
+    // web.title is usually the site's domain and uri is a redirect link, so keep both
     citations: (gm?.groundingChunks ?? []).map((g) => `${g.web?.title ?? ''} ${g.web?.uri ?? ''}`.trim()),
     searches: gm?.webSearchQueries?.length ?? 0,
     inTok: d.usageMetadata?.promptTokenCount ?? 0, outTok: d.usageMetadata?.candidatesTokenCount ?? 0 };
@@ -29,8 +29,8 @@ export const gemini = {
   defaults: {
     modelEnv: 'GEMINI_MODEL', model: 'gemini-2.5-flash-lite',
     baseUrlEnv: 'GEMINI_BASE_URL', baseUrl: 'https://generativelanguage.googleapis.com',
-    price: [0.1, 0.4],    // $/1M token – YAKLAŞIK
-    searchFee: 0.014,     // $14/1000 (Gemini 3.x'te ayda ilk 5.000 arama ücretsiz, modellenmedi)
+    price: [0.1, 0.4],    // $ per 1M tokens, rough
+    searchFee: 0.014,     // $14 per 1000; Gemini 3.x has 5,000 free searches a month, not modelled here
   },
   headers: (env) => ({ 'x-goog-api-key': env.GEMINI_API_KEY }),
   syncUrl: ({ cfg }) => `${cfg.gemini.baseUrl}/v1beta/models/${cfg.gemini.model}:generateContent`,
@@ -54,7 +54,7 @@ export const gemini = {
     const st = op.metadata?.state ?? op.state;
     if (!FINAL_STATES.includes(st)) return { status: 'pending', note: st ?? 'bilinmiyor' };
     if (st !== 'JOB_STATE_SUCCEEDED') return { status: 'failed', note: st };
-    // Sonuç şeması dokümanda tutarsız: hem inline hem dosya çıktısını destekle
+    // the docs are inconsistent about the result shape, so handle inline and file output
     const r = op.response ?? op.dest ?? {};
     let items = [];
     if (r.inlinedResponses) {

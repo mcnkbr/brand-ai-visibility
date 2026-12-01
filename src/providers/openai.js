@@ -2,8 +2,8 @@ import { call, get, jsonl, post } from '../lib/http.js';
 import { SYSTEM } from '../constants.js';
 import { isSearch, maxTok } from './shared.js';
 
-// Chat Completions'ta arama için ayrı bir "search" modeli gerekir; model değişmesin diye
-// arama açıkken Responses API (web_search aracı) kullanılır.
+// Chat Completions needs a dedicated "search" model for web search. The Responses API
+// takes a web_search tool instead, so the model stays the same.
 const endpoint = (opts) => (isSearch(opts, 'openai') ? '/v1/responses' : '/v1/chat/completions');
 
 function body(q, { opts, cfg }) {
@@ -16,7 +16,7 @@ function body(q, { opts, cfg }) {
 }
 
 function parse(d) {
-  if (d.output) { // Responses API (arama açık)
+  if (d.output) { // Responses API shape (search on)
     const msgs = d.output.filter((o) => o.type === 'message').flatMap((o) => o.content ?? []);
     return {
       text: msgs.filter((c) => c.type === 'output_text').map((c) => c.text).join(''),
@@ -35,9 +35,9 @@ export const openai = {
   defaults: {
     modelEnv: 'OPENAI_MODEL', model: 'gpt-4o-mini',
     baseUrlEnv: 'OPENAI_BASE_URL', baseUrl: 'https://api.openai.com',
-    price: [0.15, 0.6],   // $/1M token (input, output) – YAKLAŞIK
-    searchFee: 0.01,      // arama başına $ (kaynaklarda $10-30/1k arası çelişkili)
-    extraIn: 8000,        // mini modellerde arama başına sabit ek input token
+    price: [0.15, 0.6],   // $ per 1M tokens (in, out), rough
+    searchFee: 0.01,      // $ per search; sources disagree, anywhere from $10 to $30 per 1k
+    extraIn: 8000,        // mini models bill a fixed ~8k input tokens per search
   },
   headers: (env) => ({ authorization: `Bearer ${env.OPENAI_API_KEY}` }),
   syncUrl: ({ opts, cfg }) => `${cfg.openai.baseUrl}${endpoint(opts)}`,

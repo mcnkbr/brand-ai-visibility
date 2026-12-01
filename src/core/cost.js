@@ -1,9 +1,9 @@
 import { BATCH_DISCOUNT } from '../constants.js';
 
 /**
- * İstek maliyeti ($). Cache'ten gelen sonuç (fresh=false) bu çalıştırmada ücretsizdir.
- * Batch'te token fiyatı yarıya iner; araç (arama) ücretine indirim uygulanıp uygulanmadığı
- * doğrulanmadığı için indirimsiz sayılır.
+ * Cost of one request in USD. A cached result (fresh=false) costs nothing in this run.
+ * Batch halves the token price. The search fee is not discounted because it's unclear
+ * whether batch pricing applies to it.
  */
 export function costOf(cfg, p, r, fresh) {
   if (!fresh) return 0;

@@ -6,7 +6,7 @@ import { BATCHABLE, PROVIDER_NAMES } from '../providers/index.js';
 const list = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
 function posInt(name, v) {
   const n = Number(v);
-  if (!Number.isInteger(n) || n < 1) throw new Error(`--${name} pozitif bir tam sayı olmalı (verilen: ${v})`);
+  if (!Number.isInteger(n) || n < 1) throw new Error(`--${name} must be a positive integer (got ${v})`);
   return n;
 }
 
@@ -32,16 +32,16 @@ export function parseOptions(argv = process.argv.slice(2), readFile = (f) => rea
 
   const cmd = v.help ? 'help' : positionals[0] || 'run';
   if (cmd === 'help') return { cmd };
-  if (!COMMANDS.includes(cmd)) throw new Error(`Bilinmeyen komut: ${cmd} (kullanım: ${COMMANDS.join(' | ')})`);
-  if (!v.brand) throw new Error('--brand zorunlu (örn. --brand papertrack)');
+  if (!COMMANDS.includes(cmd)) throw new Error(`Unknown command: ${cmd} (use ${COMMANDS.join(' | ')})`);
+  if (!v.brand) throw new Error('--brand is required (e.g. --brand papertrack)');
 
   const providers = list(v.providers);
   for (const p of providers) {
-    if (!PROVIDER_NAMES.includes(p)) throw new Error(`Bilinmeyen servis: ${p} (geçerli: ${PROVIDER_NAMES.join(', ')})`);
+    if (!PROVIDER_NAMES.includes(p)) throw new Error(`Unknown provider: ${p} (valid: ${PROVIDER_NAMES.join(', ')})`);
   }
   const searchList = v.search === 'all' ? BATCHABLE : list(v.search);
   for (const p of searchList) {
-    if (!PROVIDER_NAMES.includes(p)) throw new Error(`--search için bilinmeyen servis: ${p}`);
+    if (!PROVIDER_NAMES.includes(p)) throw new Error(`--search: unknown provider ${p}`);
   }
 
   let questions = v.q ?? [];

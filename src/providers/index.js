@@ -1,5 +1,5 @@
-// Servis kaydı. Yeni servis eklemek: src/providers/<ad>.js yaz, aşağıdaki PROVIDERS'a ekle.
-// Arayüz için bkz. docs/architecture.md
+// To add a provider, write src/providers/<name>.js and list it in PROVIDERS below.
+// The interface is described in docs/architecture.md.
 import { post } from '../lib/http.js';
 import { openai } from './openai.js';
 import { gemini } from './gemini.js';
@@ -16,13 +16,13 @@ export const PARSE = Object.fromEntries(PROVIDER_NAMES.map((n) => [n, PROVIDERS[
 
 export function getProvider(name) {
   const p = PROVIDERS[name];
-  if (!p) throw new Error(`Bilinmeyen servis: ${name}`);
+  if (!p) throw new Error(`Unknown provider: ${name}`);
   return p;
 }
 
 export const buildBody = (p, q, ctx) => getProvider(p).body(q, ctx);
 
-/** Tek anlık istek -> { text, citations, searches, inTok, outTok } */
+// single request, returns { text, citations, searches, inTok, outTok }
 export async function syncCall(p, q, ctx) {
   const a = getProvider(p);
   return a.parse(await post(a.syncUrl(ctx), a.headers(ctx.env), a.body(q, ctx)));
@@ -30,12 +30,12 @@ export async function syncCall(p, q, ctx) {
 
 function batchProvider(p) {
   const a = getProvider(p);
-  if (!a.batchable) throw new Error(`${p} için batch desteklenmiyor`);
+  if (!a.batchable) throw new Error(`${p} has no batch support`);
   return a;
 }
 
-/** reqs = [{ cid, q }] -> batch id */
+// reqs is [{ cid, q }], returns the batch id
 export const submitBatch = (p, reqs, ctx) => batchProvider(p).submitBatch(reqs, ctx);
 
-/** -> { status: 'pending'|'done'|'failed', results: {cid: parsed|{error}}, note } */
+// returns { status: 'pending' | 'done' | 'failed', results: { cid: parsed | { error } }, note }
 export const collectBatch = (p, id, cids, ctx) => batchProvider(p).collectBatch(id, cids, ctx);

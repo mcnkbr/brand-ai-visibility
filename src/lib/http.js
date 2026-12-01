@@ -1,4 +1,4 @@
-// Küçük fetch sarmalayıcıları (bağımlılık yok, Node >= 20 global fetch).
+// thin wrappers around fetch, no dependencies
 export async function call(method, url, headers = {}, body, raw = false) {
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const hasBody = body !== undefined;

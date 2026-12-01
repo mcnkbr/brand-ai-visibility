@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseOptions } from '../../src/cli/options.js';
 import { DEFAULT_QUESTION } from '../../src/constants.js';
 
-test('varsayılanlar', () => {
+test('defaults', () => {
   const o = parseOptions(['--brand', 'papertrack']);
   assert.equal(o.cmd, 'run');
   assert.equal(o.samples, 3);
@@ -12,23 +12,23 @@ test('varsayılanlar', () => {
   assert.equal(o.providers.length, 4);
 });
 
-test('--brand zorunlu', () => {
-  assert.throws(() => parseOptions(['run']), /--brand zorunlu/);
+test('--brand is required', () => {
+  assert.throws(() => parseOptions(['run']), /--brand is required/);
 });
 
-test('geçersiz komut, servis ve sayı reddedilir', () => {
-  assert.throws(() => parseOptions(['nope', '--brand', 'x']), /Bilinmeyen komut/);
-  assert.throws(() => parseOptions(['--brand', 'x', '--providers', 'foo']), /Bilinmeyen servis/);
-  assert.throws(() => parseOptions(['--brand', 'x', '--samples', '0']), /pozitif/);
+test('rejects bad commands, providers and numbers', () => {
+  assert.throws(() => parseOptions(['nope', '--brand', 'x']), /Unknown command/);
+  assert.throws(() => parseOptions(['--brand', 'x', '--providers', 'foo']), /Unknown provider/);
+  assert.throws(() => parseOptions(['--brand', 'x', '--samples', '0']), /positive integer/);
 });
 
-test('--search all üç batch servisini açar; liste de çalışır', () => {
+test('--search all covers the three batch providers, a list works too', () => {
   assert.deepEqual([...parseOptions(['--brand', 'x', '--search', 'all']).search].sort(), ['anthropic', 'gemini', 'openai']);
   assert.deepEqual([...parseOptions(['--brand', 'x', '--search', 'openai']).search], ['openai']);
 });
 
-test('--questions-file: boş satır ve # yorumları atlanır, --q ile birleşir', () => {
-  const o = parseOptions(['--brand', 'x', '--q', 'a', '--questions-file', 'f.txt'], () => '# başlık\nb\n\n  c  \n');
+test('--questions-file skips blank lines and # comments, and merges with --q', () => {
+  const o = parseOptions(['--brand', 'x', '--q', 'a', '--questions-file', 'f.txt'], () => '# header\nb\n\n  c  \n');
   assert.deepEqual(o.questions, ['a', 'b', 'c']);
 });
 

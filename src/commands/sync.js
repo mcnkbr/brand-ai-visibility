@@ -11,7 +11,7 @@ async function cachedSync(ctx, j) {
   return { r, fresh: true };
 }
 
-/** Servis başına sıralı, servisler arası paralel (rate limit dostu). Hata bir servisi durdurmaz. */
+// sequential per provider, providers in parallel (easier on rate limits). A failure only stops that one request.
 export async function runSync(ctx, list) {
   const results = [], errors = [];
   await Promise.all(Object.entries(groupBy(list, (j) => j.p)).map(async ([p, js]) => {

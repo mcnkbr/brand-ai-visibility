@@ -2,7 +2,7 @@ import { buildJobs, toResult } from '../core/jobs.js';
 import { report } from '../core/report.js';
 import { collectBatch } from '../providers/index.js';
 
-/** collect: bekleyen batch'leri yokla, biteni cache'e yaz, raporu bas */
+/** collect: poll pending batches, cache the finished ones, print the report */
 export async function collect(ctx) {
   const { store, log } = ctx;
   const state = await store.loadState();
@@ -11,16 +11,16 @@ export async function collect(ctx) {
   for (const b of state.filter((x) => x.status === 'pending')) {
     try {
       const res = await collectBatch(b.provider, b.id, Object.keys(b.map), ctx);
-      if (res.status === 'pending') { log(`[${b.provider}] ${b.id} -> bekliyor (${res.note})`); continue; }
-      if (res.status === 'failed') { b.status = 'failed'; log(`[${b.provider}] ${b.id} -> başarısız (${res.note})`); continue; }
+      if (res.status === 'pending') { log(`[${b.provider}] ${b.id} -> still running (${res.note})`); continue; }
+      if (res.status === 'failed') { b.status = 'failed'; log(`[${b.provider}] ${b.id} -> failed (${res.note})`); continue; }
       for (const [cid, m] of Object.entries(b.map)) {
         const r = res.results[cid];
-        if (!r || r.error) { errors.push({ p: b.provider, error: `${cid}: ${r?.error ?? 'sonuç yok'}` }); continue; }
+        if (!r || r.error) { errors.push({ p: b.provider, error: `${cid}: ${r?.error ?? 'no result'}` }); continue; }
         await store.write(m.key, { ...r, batch: true });
         fresh.add(m.key);
       }
       b.status = 'done';
-      log(`[${b.provider}] ${b.id} -> tamamlandı`);
+      log(`[${b.provider}] ${b.id} -> done`);
     } catch (e) { errors.push({ p: b.provider, error: String(e.message || e) }); }
   }
   await store.saveState(state);

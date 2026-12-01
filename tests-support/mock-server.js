@@ -1,8 +1,8 @@
-// Dört servisin (OpenAI, Anthropic, Gemini, Perplexity) sahte API'si. Yalnızca testlerde kullanılır.
-// Her servis kendi önekinde çalışır: /openai, /anthropic, /gemini, /perplexity.
+// Fake versions of the four APIs (OpenAI, Anthropic, Gemini, Perplexity), used by the tests only.
+// Each one lives under its own prefix: /openai, /anthropic, /gemini, /perplexity.
 import http from 'node:http';
 
-export const TEXT = '1. DocSend - paylaşım analitiği\n2. Papertrack - kim okudu takibi\n3. Papermark - açık kaynak';
+export const TEXT = '1. DocSend - sharing analytics\n2. Papertrack - tracks who read it\n3. Papermark - open source';
 const CITE = 'https://papertrack.io/pricing';
 
 const chat = { choices: [{ message: { content: TEXT } }], usage: { prompt_tokens: 70, completion_tokens: 100 } };
@@ -26,7 +26,7 @@ const geminiResp = (tools) => ({
 const pplx = { choices: [{ message: { content: TEXT } }], citations: ['https://papertrack.io/blog'],
   usage: { prompt_tokens: 70, completion_tokens: 100 } };
 
-/** openaiPendingPolls: OpenAI batch'i bu kadar yoklama boyunca "in_progress" kalır. */
+// openaiPendingPolls: how many polls the OpenAI batch stays "in_progress" for
 export async function startMock({ openaiPendingPolls = 1 } = {}) {
   const s = { calls: [], openai: { polls: 0, cids: [], endpoint: '' }, anthropic: { cids: [] }, gemini: { keys: [] } };
 
@@ -40,7 +40,7 @@ export async function startMock({ openaiPendingPolls = 1 } = {}) {
     s.calls.push(`${M} ${P}`);
     const json = (o, code = 200) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
     const text = (t) => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end(t); };
-    let body = null; try { body = JSON.parse(raw); } catch { /* multipart vb. */ }
+    let body = null; try { body = JSON.parse(raw); } catch { /* multipart etc. */ }
 
     // ---- OpenAI ----
     if (M === 'POST' && P === '/openai/v1/chat/completions') return json(chat);
@@ -87,7 +87,7 @@ export async function startMock({ openaiPendingPolls = 1 } = {}) {
     // ---- Perplexity ----
     if (M === 'POST' && P === '/perplexity/chat/completions') return json(pplx);
 
-    json({ error: `mock: ${M} ${P} bilinmiyor` }, 404);
+    json({ error: `mock: unknown route ${M} ${P}` }, 404);
   });
 
   await new Promise((r) => server.listen(0, '127.0.0.1', r));

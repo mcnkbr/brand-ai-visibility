@@ -1,7 +1,6 @@
-# Güvenlik
+# Security
 
-- API anahtarlarını **asla commit etme**. `.env` dosyası `.gitignore` içindedir; paylaşım için
-  yalnızca `.env.example` kullanılır.
-- Bir anahtar yanlışlıkla commit'lendiyse önce servis panelinden **iptal et**, sonra geçmişten temizle.
-- `.visibility/` klasörü ham model cevaplarını içerir; paylaşmadan önce içeriğini kontrol et.
-- Güvenlik açığı bildirimi için herkese açık issue yerine repo sahibine doğrudan ulaş.
+- Don't commit API keys. `.env` is gitignored; only `.env.example` is meant to be shared.
+- If a key does get committed, revoke it at the provider first and clean the history afterwards.
+- `.visibility/` holds raw model answers. Look through it before sharing it with anyone.
+- For a security problem, contact the maintainer directly instead of opening a public issue.

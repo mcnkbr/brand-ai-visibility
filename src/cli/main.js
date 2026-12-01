@@ -13,12 +13,12 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     const opts = parseOptions(argv);
     if (opts.cmd === 'help') { console.log(HELP); return 0; }
 
-    // run/submit için anahtarı olmayan servisleri uyarıyla atla
+    // skip providers that have no key (run/submit only)
     if (opts.cmd !== 'collect') {
       const missing = opts.providers.filter((p) => !env[KEY_ENV[p]]);
-      for (const p of missing) console.warn(`Uyarı: ${KEY_ENV[p]} yok, ${p} atlanıyor`);
+      for (const p of missing) console.warn(`Warning: ${KEY_ENV[p]} is not set, skipping ${p}`);
       opts.providers = opts.providers.filter((p) => !missing.includes(p));
-      if (!opts.providers.length) throw new Error('Hiç API anahtarı bulunamadı (.env.example dosyasına bak)');
+      if (!opts.providers.length) throw new Error('No API keys found (see .env.example)');
     }
 
     const ctx = createContext(opts, { env });
@@ -26,7 +26,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     await COMMAND_FNS[opts.cmd](ctx);
     return 0;
   } catch (e) {
-    console.error(`Hata: ${e.message}`);
+    console.error(`Error: ${e.message}`);
     return 1;
   }
 }

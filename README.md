@@ -83,17 +83,19 @@ ve sonuçlar aramasız cache'ten **ayrı** tutulur.
 ## Mimari
 
 ```
-bin/visibility.js     giriş noktası
-src/cli.js            argüman, .env, komut yönlendirme
-src/config.js         seçenekler, model/fiyat/base URL ayarları
-src/providers.js      istek gövdeleri, cevap ayrıştırıcılar, sync + batch adaptörleri
-src/commands.js       run | submit | collect
-src/analyze.js        marka tespiti, sıra, atıf, rakip, maliyet hesabı
-src/cache.js          cache anahtarı ve .visibility/ deposu
-src/report.js         özet tablo + results.json
-tests-support/        4 servisin sahte API sunucusu (testler için)
-test/                 birim + uçtan uca testler (gerçek ağ yok)
+bin/visibility.js    giriş noktası
+src/cli/             argüman ayrıştırma, .env, yardım, komut yönlendirme
+src/commands/        run · submit · collect
+src/core/            jobs, analyze, cost, report, store, config, context (ağ yok)
+src/providers/       openai · gemini · anthropic · perplexity (aynı arayüz, tek dosya/servis)
+src/lib/http.js      fetch sarmalayıcıları
+test/unit, test/e2e  birim + uçtan uca testler (gerçek ağ yok)
+tests-support/       4 servisin sahte API sunucusu
+docs/                mimari ve maliyet modeli
 ```
+
+Katmanlar, veri akışı ve **yeni servis ekleme** adımları: [`docs/architecture.md`](docs/architecture.md).
+Katkı rehberi: [`CONTRIBUTING.md`](CONTRIBUTING.md) · Değişiklikler: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Test
 
@@ -115,8 +117,8 @@ dokümanlarındaki şemalara göre yazıldı.
   ilk gerçek `collect`'te doğrulanmalı.
 - Anthropic batch'inde arama aracının çalışması, Haiku 5.5'in web search desteği ve arama ücretine
   batch indirimi uygulanıp uygulanmadığı **doğrulanmadı**.
-- OpenAI `max_tool_calls` parametresi hata verirse `src/providers.js` içinde kaldırılabilir.
-- Fiyatlar ve model adları `src/config.js` içinde; güncel değerlerle değiştir.
+- OpenAI `max_tool_calls` parametresi hata verirse `src/providers/openai.js` içinde kaldırılabilir.
+- Fiyatlar ve model adları her servisin `src/providers/<ad>.js` dosyasındaki `defaults` alanında; güncel değerlerle değiştir.
 
 ## Yol haritası
 - Çoklu müşteri (`customers.json`) ve müşteriler arası ortak cache

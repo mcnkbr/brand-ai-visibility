@@ -1,9 +1,4 @@
-import { KEY_ENV, parseOptions } from './config.js';
-import { createContext } from './context.js';
-import { loadDotEnv } from './env.js';
-import { collect, run, submit } from './commands.js';
-
-const HELP = `brand-visibility – AI servislerinde marka görünürlüğü (düşük maliyetli)
+export const HELP = `brand-visibility – AI servislerinde marka görünürlüğü (düşük maliyetli)
 
 Kullanım:
   brand-visibility <run|submit|collect> --brand <marka> [seçenekler]
@@ -30,27 +25,3 @@ Seçenekler:
 collect'e submit'teki ile AYNI --q/--samples/--providers/--maxTokens/--search verilmeli.
 Anahtarlar: OPENAI_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY, PERPLEXITY_API_KEY (.env desteklenir).
 `;
-
-export async function main(argv = process.argv.slice(2), env = process.env) {
-  try {
-    loadDotEnv(env);
-    const opts = parseOptions(argv);
-    if (opts.cmd === 'help') { console.log(HELP); return 0; }
-
-    // run/submit için anahtarı olmayan servisleri uyarıyla atla
-    if (opts.cmd !== 'collect') {
-      const missing = opts.providers.filter((p) => !env[KEY_ENV[p]]);
-      for (const p of missing) console.warn(`Uyarı: ${KEY_ENV[p]} yok, ${p} atlanıyor`);
-      opts.providers = opts.providers.filter((p) => !missing.includes(p));
-      if (!opts.providers.length) throw new Error('Hiç API anahtarı bulunamadı (.env.example dosyasına bak)');
-    }
-
-    const ctx = createContext(opts, { env });
-    await ctx.store.init();
-    await { run, submit, collect }[opts.cmd](ctx);
-    return 0;
-  } catch (e) {
-    console.error(`Hata: ${e.message}`);
-    return 1;
-  }
-}

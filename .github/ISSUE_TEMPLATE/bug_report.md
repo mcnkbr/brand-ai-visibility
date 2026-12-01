@@ -1,20 +1,20 @@
 ---
-name: Hata bildirimi
-about: Beklenmeyen davranış veya hata
+name: Bug report
+about: Something broke or behaves oddly
 labels: bug
 ---
 
-**Çalıştırdığın komut** (API anahtarlarını SİL)
+**Command you ran** (remove any API keys)
 
 ```
 node bin/visibility.js ...
 ```
 
-**Beklenen / gerçekleşen**
+**What you expected, and what happened**
 
-**Ortam**
-- Node sürümü:
-- İşletim sistemi:
-- Etkilenen servis (openai / gemini / anthropic / perplexity):
+**Environment**
+- Node version:
+- OS:
+- Provider involved (openai / gemini / anthropic / perplexity):
 
-**Hata çıktısı**
+**Error output**

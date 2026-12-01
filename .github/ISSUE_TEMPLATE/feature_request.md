@@ -1,11 +1,11 @@
 ---
-name: Özellik isteği
-about: Yeni özellik veya servis önerisi
+name: Feature request
+about: Suggest a feature or a new provider
 labels: enhancement
 ---
 
-**Çözmek istediğin sorun**
+**What problem are you trying to solve?**
 
-**Önerilen çözüm**
+**What would you like instead?**
 
-**Maliyet etkisi** (API çağrısı sayısı veya token artıyor mu?)
+**Cost impact** (does it add API calls or tokens?)

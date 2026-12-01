@@ -1,29 +1,29 @@
-# Değişiklik günlüğü
+# Changelog
 
-Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme [SemVer](https://semver.org/lang/tr/).
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
 ### Changed
-- Kod katmanlara bölündü: `cli/`, `commands/`, `core/`, `providers/`, `lib/`.
-- Her servis tek dosyada, ortak bir adaptör arayüzüyle (`src/providers/<ad>.js`). Servis listesi,
-  batch desteği, anahtar env'i ve varsayılan model/fiyat adaptörlerden türetilir.
-- `run`, `submit` ve `collect` ayrı dosyalara taşındı.
-- Testler `test/unit` ve `test/e2e` olarak ayrıldı.
+- Split the code into `cli/`, `commands/`, `core/`, `providers/` and `lib/`.
+- One file per provider behind a shared interface. The provider list, batch support, key env var and
+  default model/prices are derived from those files.
+- `run`, `submit` and `collect` live in their own files.
+- Tests are split into `test/unit` and `test/e2e`.
+- Comments, CLI messages, tests and docs are in English.
 
 ### Added
-- Adaptör sözleşmesi testi (yeni servis eklerken eksik alanları yakalar).
-- Genel API: `import { parseOptions, createContext, run } from 'brand-ai-visibility'`.
-- `docs/architecture.md`, `CONTRIBUTING.md`, GitHub issue/PR şablonları, Dependabot, `.nvmrc`.
+- A test that checks every provider against the adapter interface.
+- Public API: `import { parseOptions, createContext, run } from 'brand-ai-visibility'`.
+- `docs/architecture.md`, `CONTRIBUTING.md`, issue and PR templates, Dependabot, `.nvmrc`.
 
-### Notes
-- Kullanıcıya dönük davranış, CLI seçenekleri ve cache anahtar formatı **değişmedi**.
+CLI options and the cache key format are unchanged.
 
 ## [0.1.0] - 2026-12-01
 
 ### Added
-- `run`, `submit` / `collect` (batch, ~%50 indirim) komutları.
-- OpenAI, Gemini, Anthropic ve Perplexity desteği.
-- Marka, sıra, atıf ve rakip tespiti (lokal, LLM maliyeti yok).
-- `--search` ile model değişmeden web search; disk cache; maliyet raporu.
-- Sahte API sunucusuyla birim ve uçtan uca testler, CI.
+- `run` and `submit` / `collect` (batch, about half price).
+- OpenAI, Gemini, Anthropic and Perplexity support.
+- Local brand, position, citation and competitor detection.
+- Web search that keeps the model, a disk cache and a cost report.
+- Unit and end-to-end tests against a fake API server, plus CI.

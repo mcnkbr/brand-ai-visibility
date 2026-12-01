@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+!.env.example
+# Çalışma verisi: cache, bekleyen batch'ler, results.json
+.visibility/
+*.log
+.DS_Store

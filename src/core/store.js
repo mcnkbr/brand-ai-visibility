@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { isSearch, maxTok } from './providers.js';
+import { isSearch, maxTok } from '../providers/index.js';
 
 export const hash = (...parts) => createHash('sha1').update(parts.join('|')).digest('hex');
 

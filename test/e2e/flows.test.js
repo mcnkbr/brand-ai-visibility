@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startMock } from '../tests-support/mock-server.js';
-import { parseOptions } from '../src/config.js';
-import { createContext } from '../src/context.js';
-import { collect, run, submit } from '../src/commands.js';
+import { startMock } from '../../tests-support/mock-server.js';
+import { parseOptions } from '../../src/cli/options.js';
+import { createContext } from '../../src/core/context.js';
+import { collect, run, submit } from '../../src/commands/index.js';
 
 async function setup(argv = [], mockOpts) {
   const mock = await startMock(mockOpts);

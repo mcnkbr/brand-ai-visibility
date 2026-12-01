@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PARSE, buildBody, maxTok } from '../src/providers.js';
-import { buildConfig, parseOptions } from '../src/config.js';
+import { PARSE, buildBody, maxTok } from '../../src/providers/index.js';
+import { buildConfig } from '../../src/core/config.js';
+import { parseOptions } from '../../src/cli/options.js';
 
 const cfg = buildConfig({});
 const mk = (...extra) => ({ opts: parseOptions(['--brand', 'x', ...extra]), cfg });

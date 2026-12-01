@@ -4,12 +4,28 @@
   "description": "Markanızın ChatGPT, Gemini, Claude ve Perplexity cevaplarında ne kadar göründüğünü düşük maliyetle ölçen Node.js CLI",
   "type": "module",
   "private": true,
-  "bin": { "brand-visibility": "bin/visibility.js" },
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "brand-visibility": "bin/visibility.js"
+  },
   "scripts": {
     "start": "node bin/visibility.js",
-    "test": "node --test",
-    "check": "node --check bin/visibility.js && node --check src/cli.js"
+    "test": "node --test"
   },
-  "engines": { "node": ">=20" },
-  "keywords": ["ai-visibility", "geo", "llm", "brand-monitoring", "openai", "gemini", "anthropic", "perplexity"]
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "ai-visibility",
+    "geo",
+    "llm",
+    "brand-monitoring",
+    "openai",
+    "gemini",
+    "anthropic",
+    "perplexity"
+  ]
 }

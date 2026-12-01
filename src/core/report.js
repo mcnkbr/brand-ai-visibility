@@ -1,5 +1,5 @@
 import { writeFile } from 'node:fs/promises';
-import { isSearch } from './providers.js';
+import { isSearch } from '../providers/index.js';
 
 export async function report(ctx, results, errors = [], pendingBy = {}) {
   const { opts, cfg, log, table } = ctx;

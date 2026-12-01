@@ -20,16 +20,16 @@ export async function report(ctx, results, errors = [], pendingBy = {}) {
   });
   const total = results.reduce((s, r) => s + r.cost, 0);
 
-  log(`\nBrand: ${opts.brand} | Sorular: ${opts.questions.length} | Sample: ${opts.samples}\n`);
+  log(`\nBrand: ${opts.brand} | Questions: ${opts.questions.length} | Samples: ${opts.samples}\n`);
   table(summary);
   if (opts.competitors.length) {
     const cnt = {};
     for (const r of results) for (const c of r.competitors) cnt[c] = (cnt[c] ?? 0) + 1;
-    log('Rakip geçiş sayıları:', cnt);
+    log('Competitor mentions:', cnt);
   }
-  log('Bu çalıştırmanın maliyeti: $' + total.toFixed(5));
-  for (const e of errors) log(`HATA [${e.p}]`, e.error);
+  log('Cost of this run: $' + total.toFixed(5));
+  for (const e of errors) log(`ERROR [${e.p}]`, e.error);
   await writeFile(ctx.store.resultsPath, JSON.stringify({ brand: opts.brand, summary, results, errors }, null, 2));
-  log(`Detay: ${ctx.store.resultsPath}`);
+  log(`Details: ${ctx.store.resultsPath}`);
   return { summary, total };
 }

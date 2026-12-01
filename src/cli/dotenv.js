@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 
-// Minimal .env okuyucu (Node 18/20'de yerleşik yok). Mevcut env değişkenlerini ezmez.
+// tiny .env loader so we don't need process.loadEnvFile (Node 20.12+). Never overrides vars that are already set.
 export function parseDotEnv(src) {
   const out = {};
   for (const line of src.split(/\r?\n/)) {

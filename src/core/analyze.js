@@ -1,6 +1,6 @@
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Marka tespiti, listedeki sıra, atıf ve rakip sayımı: tamamen lokal, LLM maliyeti yok. */
+/** Brand match, position in the answer's list, citations and competitor counts. Local only, no LLM call. */
 export function makeAnalyzer({ brand, aliases = [], competitors = [] }) {
   const names = [brand, ...aliases].map((s) => s.trim()).filter(Boolean);
   const re = new RegExp(`(${names.map(esc).join('|')})`, 'i');

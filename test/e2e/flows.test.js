@@ -208,3 +208,11 @@ test('submit refuses to run while another run holds the lock, and lets go afterw
     await submit(ctx); // lock was released
   } finally { await cleanup(); }
 });
+
+test('a small run warns that the rates are rough', async () => {
+  const { ctx, logs, cleanup } = await setup(['--providers', 'perplexity', '--samples', '2']);
+  try {
+    await run(ctx);
+    assert.ok(logs.some((l) => l.startsWith('Note:') && /perplexity has fewer than 10 answers/.test(l)));
+  } finally { await cleanup(); }
+});

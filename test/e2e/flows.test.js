@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startMock } from '../../tests-support/mock-server.js';
@@ -8,7 +8,7 @@ import { parseOptions } from '../../src/cli/options.js';
 import { createContext } from '../../src/core/context.js';
 import { collect, run, submit } from '../../src/commands/index.js';
 
-async function setup(argv = [], mockOpts) {
+async function setup(argv = [], mockOpts, ctxOpts = {}) {
   const mock = await startMock(mockOpts);
   const cwd = await mkdtemp(join(tmpdir(), 'visibility-'));
   const env = {
@@ -17,10 +17,15 @@ async function setup(argv = [], mockOpts) {
     ANTHROPIC_BASE_URL: `${mock.url}/anthropic`, PERPLEXITY_BASE_URL: `${mock.url}/perplexity`,
   };
   const opts = parseOptions(['--brand', 'papertrack', '--samples', '2', '--competitors', 'DocSend', ...argv]);
-  const ctx = createContext(opts, { env, cwd, log: () => {}, table: () => {} });
+  const sleeps = [];
+  const logs = [];
+  const ctx = createContext(opts, {
+    env, cwd, log: (...a) => logs.push(a.join(' ')), warn: () => {}, table: () => {},
+    httpDeps: { sleep: async (ms) => { sleeps.push(ms); }, ...ctxOpts },
+  });
   await ctx.store.init();
   return {
-    mock, ctx,
+    mock, ctx, sleeps, logs,
     cleanup: async () => { await mock.close(); await rm(cwd, { recursive: true, force: true }); },
   };
 }
@@ -109,5 +114,97 @@ test('one provider failing does not stop the others, and the errors show up in t
     const out = await run(ctx);
     assert.equal(row(out.summary, 'openai').errors, 2);
     assert.equal(row(out.summary, 'perplexity').runs, 2);
+  } finally { await cleanup(); }
+});
+
+test('a provider that is flaky for a moment still gives an answer', async () => {
+  const { mock, ctx, sleeps, cleanup } = await setup(
+    ['--providers', 'perplexity', '--samples', '1'],
+    { flaky: { 'POST /perplexity/chat/completions': { times: 2, status: 503 } } },
+  );
+  try {
+    const out = await run(ctx);
+    assert.equal(row(out.summary, 'perplexity').runs, 1);
+    assert.equal(row(out.summary, 'perplexity').errors, 0);
+    assert.equal(mock.state.calls.filter((c) => c === 'POST /perplexity/chat/completions').length, 3);
+    assert.equal(sleeps.length, 2);
+  } finally { await cleanup(); }
+});
+
+test('when retries run out the error is reported and the other providers carry on', async () => {
+  const { mock, ctx, cleanup } = await setup(
+    ['--providers', 'openai,perplexity', '--samples', '1', '--retries', '1'],
+    { flaky: { 'POST /perplexity/chat/completions': { times: 9, status: 503 } } },
+  );
+  try {
+    const out = await run(ctx);
+    assert.equal(row(out.summary, 'perplexity').errors, 1);
+    assert.equal(row(out.summary, 'perplexity').runs, 0);
+    assert.equal(row(out.summary, 'openai').runs, 1);
+    assert.equal(mock.state.calls.filter((c) => c === 'POST /perplexity/chat/completions').length, 2);
+  } finally { await cleanup(); }
+});
+
+test('creating a batch survives a 429 and still creates exactly one batch', async () => {
+  const { mock, ctx, cleanup } = await setup(
+    ['--providers', 'anthropic', '--samples', '1'],
+    { flaky: { 'POST /anthropic/v1/messages/batches': { times: 1, status: 429 } } },
+  );
+  try {
+    await submit(ctx);
+    assert.equal(mock.state.calls.filter((c) => c === 'POST /anthropic/v1/messages/batches').length, 2);
+    assert.equal((await ctx.store.loadState()).length, 1);
+  } finally { await cleanup(); }
+});
+
+test('creating a batch is not repeated after a 500, so it cannot be created twice', async () => {
+  const { mock, ctx, cleanup } = await setup(
+    ['--providers', 'anthropic', '--samples', '1'],
+    { flaky: { 'POST /anthropic/v1/messages/batches': { times: 1, status: 500 } } },
+  );
+  try {
+    await submit(ctx);
+    assert.equal(mock.state.calls.filter((c) => c === 'POST /anthropic/v1/messages/batches').length, 1);
+    assert.equal((await ctx.store.loadState()).length, 0);
+  } finally { await cleanup(); }
+});
+
+test('requests that fail inside a batch can be resent on their own', async () => {
+  const { mock, ctx, logs, cleanup } = await setup(
+    ['--providers', 'anthropic'],
+    { anthropicErrorCids: ['r1'] },
+  );
+  try {
+    await submit(ctx);
+    const first = await collect(ctx);
+    assert.equal(first.results.length, 1);
+    assert.equal(first.errors.length, 1);
+    assert.equal(first.pendingBy.anthropic, 1);
+    assert.ok(logs.some((l) => /1 requests failed, run submit again/.test(l)));
+
+    await submit(ctx); // only the missing answer goes out again
+    assert.deepEqual(mock.state.anthropic.cids, ['r0']);
+    const second = await collect(ctx);
+    assert.deepEqual(second.pendingBy, {});
+    assert.equal(second.results.length, 2);
+  } finally { await cleanup(); }
+});
+
+test('a corrupt batch list stops submit before anything is sent', async () => {
+  const { mock, ctx, cleanup } = await setup(['--providers', 'anthropic', '--samples', '1']);
+  try {
+    await writeFile(join(ctx.store.dir, 'batches.json'), '{oops');
+    await assert.rejects(submit(ctx), /not valid JSON/);
+    assert.equal(mock.state.calls.length, 0);
+  } finally { await cleanup(); }
+});
+
+test('submit refuses to run while another run holds the lock, and lets go afterwards', async () => {
+  const { ctx, cleanup } = await setup(['--providers', 'anthropic', '--samples', '1']);
+  try {
+    await ctx.store.withLock(async () => {
+      await assert.rejects(submit(ctx), /another run is using this folder/);
+    });
+    await submit(ctx); // lock was released
   } finally { await cleanup(); }
 });

@@ -1,4 +1,4 @@
-import { get, jsonl, post } from '../lib/http.js';
+import { SAFE, jsonl } from '../lib/http.js';
 import { SYSTEM } from '../constants.js';
 import { isSearch, maxTok } from './shared.js';
 
@@ -36,18 +36,18 @@ export const anthropic = {
   parse,
 
   async submitBatch(reqs, ctx) {
-    const b = await post(`${ctx.cfg.anthropic.baseUrl}/v1/messages/batches`, anthropic.headers(ctx.env),
-      { requests: reqs.map((r) => ({ custom_id: r.cid, params: body(r.q, ctx) })) });
+    const b = await ctx.http.post(`${ctx.cfg.anthropic.baseUrl}/v1/messages/batches`, anthropic.headers(ctx.env),
+      { requests: reqs.map((r) => ({ custom_id: r.cid, params: body(r.q, ctx) })) }, SAFE);
     return b.id;
   },
 
-  async collectBatch(id, _cids, { cfg, env }) {
+  async collectBatch(id, _cids, { cfg, env, http }) {
     const h = anthropic.headers(env);
-    const b = await get(`${cfg.anthropic.baseUrl}/v1/messages/batches/${id}`, h);
+    const b = await http.get(`${cfg.anthropic.baseUrl}/v1/messages/batches/${id}`, h);
     if (b.processing_status !== 'ended')
       return { status: 'pending', note: `${b.processing_status} ${JSON.stringify(b.request_counts ?? {})}` };
     const results = {};
-    for (const o of jsonl(await get(b.results_url, h, true))) {
+    for (const o of jsonl(await http.get(b.results_url, h, { raw: true }))) {
       results[o.custom_id] = o.result?.type === 'succeeded'
         ? parse(o.result.message)
         : { error: o.result?.type ?? 'failed' };

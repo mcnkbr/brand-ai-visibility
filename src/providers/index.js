@@ -1,6 +1,5 @@
 // To add a provider, write src/providers/<name>.js and list it in PROVIDERS below.
 // The interface is described in docs/architecture.md.
-import { post } from '../lib/http.js';
 import { openai } from './openai.js';
 import { gemini } from './gemini.js';
 import { anthropic } from './anthropic.js';
@@ -25,7 +24,7 @@ export const buildBody = (p, q, ctx) => getProvider(p).body(q, ctx);
 // single request, returns { text, citations, searches, inTok, outTok }
 export async function syncCall(p, q, ctx) {
   const a = getProvider(p);
-  return a.parse(await post(a.syncUrl(ctx), a.headers(ctx.env), a.body(q, ctx)));
+  return a.parse(await ctx.http.post(a.syncUrl(ctx), a.headers(ctx.env), a.body(q, ctx)));
 }
 
 function batchProvider(p) {

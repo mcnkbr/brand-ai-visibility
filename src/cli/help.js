@@ -19,6 +19,9 @@ options:
   --maxTokens <n>           output token cap (default 350)
   --search <list|all>       turn on web search, e.g. openai,anthropic or all (roughly 10x the cost)
   --maxSearches <n>         max searches per request (default 2)
+  --timeout <seconds>       give up on a request after this long (default 60)
+  --retries <n>             retries on timeouts, 429 and 5xx, 0 to disable (default 3)
+  --by-question             also print the mention rate for each question
   --fresh                   ignore the cache
   -h, --help                show this
 

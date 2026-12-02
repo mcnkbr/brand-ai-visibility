@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildConfig } from '../../src/core/config.js';
@@ -42,6 +42,44 @@ test('store: read/write, missing key gives null, batch state persists', async ()
     assert.deepEqual(await s.loadState(), []);
     await s.saveState([{ id: 1 }]);
     assert.deepEqual(await s.loadState(), [{ id: 1 }]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a corrupt batch list stops the run instead of being treated as empty', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'store-'));
+  try {
+    const s = createStore(dir);
+    await s.init();
+    await writeFile(join(dir, 'batches.json'), '{"half": ');
+    await assert.rejects(s.loadState(), /not valid JSON/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a corrupt cache entry is just a miss', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'store-'));
+  try {
+    const s = createStore(dir);
+    await s.init();
+    await writeFile(join(dir, 'cache', 'k.json'), 'not json');
+    assert.equal(await s.read('k'), null);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('writes leave no temp files behind', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'store-'));
+  try {
+    const s = createStore(dir);
+    await s.init();
+    await s.write('k', { a: 1 });
+    await s.saveState([]);
+    assert.deepEqual((await readdir(join(dir, 'cache'))).sort(), ['k.json']);
+    assert.deepEqual((await readdir(dir)).sort(), ['batches.json', 'cache']);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

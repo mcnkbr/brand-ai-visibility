@@ -3,7 +3,9 @@ import { BATCHABLE, submitBatch } from '../providers/index.js';
 import { runSync } from './sync.js';
 
 /** submit: open batches for OpenAI/Anthropic/Gemini, run providers without batch (Perplexity) directly */
-export async function submit(ctx) {
+export const submit = (ctx) => ctx.store.withLock(() => doSubmit(ctx));
+
+async function doSubmit(ctx) {
   const { opts, store, log } = ctx;
   const jobs = buildJobs(ctx);
   const state = await store.loadState();

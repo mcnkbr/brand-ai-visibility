@@ -27,8 +27,10 @@ const pplx = { choices: [{ message: { content: TEXT } }], citations: ['https://p
   usage: { prompt_tokens: 70, completion_tokens: 100 } };
 
 // openaiPendingPolls: how many polls the OpenAI batch stays "in_progress" for
-export async function startMock({ openaiPendingPolls = 1 } = {}) {
-  const s = { calls: [], openai: { polls: 0, cids: [], endpoint: '' }, anthropic: { cids: [] }, gemini: { keys: [] } };
+// flaky: { 'POST /path': { times, status } } makes a route fail that many times before it works
+// anthropicErrorCids: custom ids the Anthropic batch reports as errored
+export async function startMock({ openaiPendingPolls = 1, flaky: flakyRoutes = {}, anthropicErrorCids = [] } = {}) {
+  const s = { calls: [], flaky: {}, openai: { polls: 0, cids: [], endpoint: '' }, anthropic: { cids: [] }, gemini: { keys: [] } };
 
   const server = http.createServer(async (req, res) => {
     const chunks = [];
@@ -38,6 +40,13 @@ export async function startMock({ openaiPendingPolls = 1 } = {}) {
     const P = url.pathname, M = req.method;
     const origin = `http://${req.headers.host}`;
     s.calls.push(`${M} ${P}`);
+    const route = `${M} ${P}`;
+    const flaky = flakyRoutes[route];
+    if (flaky && (s.flaky[route] ??= 0) < flaky.times) {
+      s.flaky[route]++;
+      res.writeHead(flaky.status, { 'retry-after': '0' });
+      return res.end('busy');
+    }
     const json = (o, code = 200) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
     const text = (t) => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end(t); };
     let body = null; try { body = JSON.parse(raw); } catch { /* multipart etc. */ }
@@ -72,7 +81,9 @@ export async function startMock({ openaiPendingPolls = 1 } = {}) {
       return json({ processing_status: 'ended', results_url: `${origin}/anthropic/v1/messages/batches/msgbatch_1/results` });
     if (M === 'GET' && P === '/anthropic/v1/messages/batches/msgbatch_1/results')
       return text(s.anthropic.cids.map((c) => JSON.stringify({ custom_id: c,
-        result: { type: 'succeeded', message: anthropicMsg(s.anthropic.tools) } })).join('\n'));
+        result: anthropicErrorCids.includes(c)
+          ? { type: 'errored', error: { type: 'overloaded_error' } }
+          : { type: 'succeeded', message: anthropicMsg(s.anthropic.tools) } })).join('\n'));
 
     // ---- Gemini ----
     if (M === 'POST' && P.startsWith('/gemini/v1beta/models/') && P.endsWith(':generateContent')) return json(geminiResp(!!body.tools));

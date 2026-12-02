@@ -1,4 +1,4 @@
-import { get, jsonl, post } from '../lib/http.js';
+import { SAFE, jsonl } from '../lib/http.js';
 import { SYSTEM } from '../constants.js';
 import { isSearch, maxTok } from './shared.js';
 
@@ -38,21 +38,21 @@ export const gemini = {
   parse,
 
   async submitBatch(reqs, ctx) {
-    const { cfg, env } = ctx;
-    const op = await post(`${cfg.gemini.baseUrl}/v1beta/models/${cfg.gemini.model}:batchGenerateContent`,
+    const { cfg, env, http } = ctx;
+    const op = await http.post(`${cfg.gemini.baseUrl}/v1beta/models/${cfg.gemini.model}:batchGenerateContent`,
       gemini.headers(env),
       { batch: { display_name: `visibility-${Date.now()}`,
         input_config: { requests: { requests: reqs.map((r) => ({
-          request: body(r.q, ctx), metadata: { key: r.cid } })) } } } });
+          request: body(r.q, ctx), metadata: { key: r.cid } })) } } } }, SAFE);
     return op.name; // "batches/123..."
   },
 
-  async collectBatch(name, cids, { cfg, env }) {
+  async collectBatch(name, cids, { cfg, env, http }) {
     const h = gemini.headers(env);
     const base = cfg.gemini.baseUrl;
-    const op = await get(`${base}/v1beta/${name}`, h);
+    const op = await http.get(`${base}/v1beta/${name}`, h);
     const st = op.metadata?.state ?? op.state;
-    if (!FINAL_STATES.includes(st)) return { status: 'pending', note: st ?? 'bilinmiyor' };
+    if (!FINAL_STATES.includes(st)) return { status: 'pending', note: st ?? 'unknown' };
     if (st !== 'JOB_STATE_SUCCEEDED') return { status: 'failed', note: st };
     // the docs are inconsistent about the result shape, so handle inline and file output
     const r = op.response ?? op.dest ?? {};
@@ -61,7 +61,7 @@ export const gemini = {
       items = Array.isArray(r.inlinedResponses) ? r.inlinedResponses : r.inlinedResponses.inlinedResponses ?? [];
     } else if (r.responsesFile || r.fileName) {
       const f = r.responsesFile ?? r.fileName;
-      items = jsonl(await get(`${base}/download/v1beta/${f}:download?alt=media`, h, true));
+      items = jsonl(await http.get(`${base}/download/v1beta/${f}:download?alt=media`, h, { raw: true }));
     }
     const results = {};
     items.forEach((it, idx) => {

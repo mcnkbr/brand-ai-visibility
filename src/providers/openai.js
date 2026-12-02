@@ -1,4 +1,4 @@
-import { call, get, jsonl, post } from '../lib/http.js';
+import { SAFE, jsonl } from '../lib/http.js';
 import { SYSTEM } from '../constants.js';
 import { isSearch, maxTok } from './shared.js';
 
@@ -45,7 +45,7 @@ export const openai = {
   parse,
 
   async submitBatch(reqs, ctx) {
-    const { opts, cfg, env } = ctx;
+    const { opts, cfg, env, http } = ctx;
     const h = openai.headers(env);
     const base = cfg.openai.baseUrl;
     const ep = endpoint(opts);
@@ -54,21 +54,21 @@ export const openai = {
     const form = new FormData();
     form.append('purpose', 'batch');
     form.append('file', new Blob([lines], { type: 'application/jsonl' }), 'batch.jsonl');
-    const f = await call('POST', `${base}/v1/files`, h, form);
-    const b = await post(`${base}/v1/batches`, h, { input_file_id: f.id, endpoint: ep, completion_window: '24h' });
+    const f = await http.call('POST', `${base}/v1/files`, h, form, SAFE);
+    const b = await http.post(`${base}/v1/batches`, h, { input_file_id: f.id, endpoint: ep, completion_window: '24h' }, SAFE);
     return b.id;
   },
 
-  async collectBatch(id, _cids, { cfg, env }) {
+  async collectBatch(id, _cids, { cfg, env, http }) {
     const h = openai.headers(env);
     const base = cfg.openai.baseUrl;
-    const b = await get(`${base}/v1/batches/${id}`, h);
+    const b = await http.get(`${base}/v1/batches/${id}`, h);
     if (['validating', 'in_progress', 'finalizing', 'cancelling'].includes(b.status))
       return { status: 'pending', note: `${b.status} ${b.request_counts?.completed ?? 0}/${b.request_counts?.total ?? '?'}` };
     if (!b.output_file_id && !b.error_file_id) return { status: 'failed', note: b.status };
     const results = {};
     for (const fid of [b.output_file_id, b.error_file_id].filter(Boolean)) {
-      for (const o of jsonl(await get(`${base}/v1/files/${fid}/content`, h, true))) {
+      for (const o of jsonl(await http.get(`${base}/v1/files/${fid}/content`, h, { raw: true }))) {
         results[o.custom_id] = o.response?.status_code === 200
           ? parse(o.response.body)
           : { error: JSON.stringify(o.error ?? o.response?.body?.error ?? 'failed').slice(0, 200) };

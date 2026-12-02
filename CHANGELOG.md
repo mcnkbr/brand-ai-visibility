@@ -4,7 +4,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version
 
 ## [Unreleased]
 
+### Added
+- Timeouts (`--timeout`) and retries with backoff (`--retries`) for timeouts, network errors, 429 and 5xx,
+  honouring `Retry-After`.
+- Atomic writes for the cache, the batch list and `results.json`, and a lock so `submit` and `collect`
+  can't run over each other.
+- 95% Wilson confidence interval next to every mention rate, a warning when a provider has fewer than
+  10 answers, `--by-question`, and `stats` / `byQuestion` in `results.json`.
+- `collect` reports requests that failed inside a batch, and the next `submit` resends only those.
+- A test that checks every provider against the adapter interface.
+- Public API: `import { parseOptions, createContext, run } from 'brand-ai-visibility'`.
+- `docs/architecture.md`, `CONTRIBUTING.md`, issue and PR templates, Dependabot, `.nvmrc`.
+
 ### Changed
+- Creating a batch is only retried on 429, 503 and 529, never after a timeout or a 500.
+- The HTTP client is created per run (`ctx.http`) instead of being a set of module functions.
 - Split the code into `cli/`, `commands/`, `core/`, `providers/` and `lib/`.
 - One file per provider behind a shared interface. The provider list, batch support, key env var and
   default model/prices are derived from those files.
@@ -12,12 +26,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version
 - Tests are split into `test/unit` and `test/e2e`.
 - Comments, CLI messages, tests and docs are in English.
 
-### Added
-- A test that checks every provider against the adapter interface.
-- Public API: `import { parseOptions, createContext, run } from 'brand-ai-visibility'`.
-- `docs/architecture.md`, `CONTRIBUTING.md`, issue and PR templates, Dependabot, `.nvmrc`.
+### Fixed
+- A corrupt `batches.json` used to be treated as "no batches", which would have resent everything.
+  It now stops the run with an error.
+- One leftover Turkish string in the Gemini adapter.
 
-CLI options and the cache key format are unchanged.
+CLI options other than the new ones, and the cache key format, are unchanged.
 
 ## [0.1.0] - 2026-12-01
 

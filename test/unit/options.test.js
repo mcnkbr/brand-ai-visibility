@@ -35,3 +35,14 @@ test('--questions-file skips blank lines and # comments, and merges with --q', (
 test('--help', () => {
   assert.equal(parseOptions(['--help']).cmd, 'help');
 });
+
+test('--timeout and --retries', () => {
+  const d = parseOptions(['--brand', 'x']);
+  assert.equal(d.timeout, 60);
+  assert.equal(d.retries, 3);
+  const o = parseOptions(['--brand', 'x', '--timeout', '10', '--retries', '0']);
+  assert.equal(o.timeout, 10);
+  assert.equal(o.retries, 0);
+  assert.throws(() => parseOptions(['--brand', 'x', '--retries=-1']), /0 or a positive integer/);
+  assert.throws(() => parseOptions(['--brand', 'x', '--timeout', '0']), /positive integer/);
+});

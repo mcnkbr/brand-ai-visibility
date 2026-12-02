@@ -9,6 +9,11 @@ function posInt(name, v) {
   if (!Number.isInteger(n) || n < 1) throw new Error(`--${name} must be a positive integer (got ${v})`);
   return n;
 }
+function nonNegInt(name, v) {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`--${name} must be 0 or a positive integer (got ${v})`);
+  return n;
+}
 
 export function parseOptions(argv = process.argv.slice(2), readFile = (f) => readFileSync(f, 'utf8')) {
   const { values: v, positionals } = parseArgs({
@@ -26,6 +31,8 @@ export function parseOptions(argv = process.argv.slice(2), readFile = (f) => rea
       fresh: { type: 'boolean', default: false },
       search: { type: 'string', default: '' },
       maxSearches: { type: 'string', default: '2' },
+      timeout: { type: 'string', default: '60' },
+      retries: { type: 'string', default: '3' },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -61,6 +68,8 @@ export function parseOptions(argv = process.argv.slice(2), readFile = (f) => rea
     samples: posInt('samples', v.samples),
     maxTokens: posInt('maxTokens', v.maxTokens),
     maxSearches: posInt('maxSearches', v.maxSearches),
+    timeout: posInt('timeout', v.timeout),
+    retries: nonNegInt('retries', v.retries),
     fresh: v.fresh,
     search: new Set(searchList),
   };

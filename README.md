@@ -48,9 +48,12 @@ node bin/visibility.js run --brand papertrack --search all --samples 1 --maxSear
 | `--maxTokens n` | output token cap, default 350 |
 | `--search list\|all` | turn on web search, e.g. `openai,anthropic` |
 | `--maxSearches n` | max searches per request, default 2 |
+| `--timeout s` | give up on a request after this many seconds, default 60 |
+| `--retries n` | retries on timeouts, 429 and 5xx, `0` turns it off, default 3 |
+| `--by-question` | also print the mention rate for each question |
 | `--fresh` | ignore the cache |
 
-The output is a summary table (mention rate, average position, citations, searches, cost) and
+The output is a summary table (mention rate with its 95% interval, average position, citations, searches, cost) and
 `.visibility/results.json`. Cache, pending batches and results all live in `.visibility/`, which
 git ignores.
 
@@ -80,6 +83,35 @@ OpenAI goes through the Responses API with the `web_search` tool, Anthropic uses
 tool, Gemini uses `google_search` grounding. The model doesn't change, but the output cap goes up
 to 800 tokens and the results are cached separately from the no-search ones.
 
+## When something goes wrong
+
+Requests time out after 60 seconds. Timeouts, network errors, 429 and 5xx responses are retried up
+to 3 times, waiting longer each time and honouring `Retry-After`. A failure in one provider is
+reported at the end and doesn't stop the others.
+
+Creating a batch is the exception: it's only retried on 429, 503 and 529, never after a timeout
+or a 500, because the batch may already exist and you'd pay for it twice.
+
+The cache, the batch list and `results.json` are written atomically. If `batches.json` is ever
+corrupt the run stops instead of carrying on as if there were no batches, since that would resend
+(and pay for) everything. `submit` and `collect` take a lock so two of them can't overwrite each
+other's state. If some requests inside a batch fail, `collect` says so and the next `submit` sends
+just those again.
+
+What it can't cover: if the process dies after a provider created a batch but before
+`batches.json` was saved, that batch is orphaned and still billed.
+
+## How much to trust the numbers
+
+Every provider row shows the mention rate with a 95% Wilson interval. With 3 answers, "67%" can
+mean anything from about 21% to 94%. Below 10 answers per provider the tool prints a warning, and
+tells you that about 43 answers get you to roughly +/-15 points (worst case, rate near 50%).
+
+Two caveats. The interval treats answers as independent draws, and the main table pools all
+questions, which looks more precise than it is when the questions behave very differently. Use
+`--by-question` to see each one separately. And when comparing two weeks, if the intervals overlap
+a lot, don't read the change as real.
+
 ## Layout
 
 ```
@@ -88,7 +120,7 @@ src/cli/             argument parsing, .env, help
 src/commands/        run, submit, collect
 src/core/            jobs, analysis, cost, report, store, config (no network)
 src/providers/       one file per provider, same interface
-src/lib/http.js      fetch helpers
+src/lib/             http client (timeouts, retries), atomic writes, lock file
 test/unit, test/e2e  tests, no real network
 tests-support/       fake versions of the four APIs
 docs/                architecture notes and the cost model
@@ -115,4 +147,4 @@ See also [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CHANGELOG.md`](CHANGELOG.md)
 
 - several customers in one run, with a shared cache
 - a different sample count per provider
-- SQLite history for weekly trends
+- SQLite history for weekly trends, with a proper test for week-over-week changes

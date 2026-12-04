@@ -22,6 +22,7 @@ options:
   --timeout <seconds>       give up on a request after this long (default 60)
   --retries <n>             retries on timeouts, 429 and 5xx, 0 to disable (default 3)
   --by-question             also print the mention rate for each question
+  --match-case              match brand and competitor names case-sensitively
   --fresh                   ignore the cache
   -h, --help                show this
 

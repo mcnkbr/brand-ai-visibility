@@ -45,6 +45,7 @@ node bin/visibility.js run --brand papertrack --search all --samples 1 --maxSear
 | `--samples n` | answers per question and provider, default 3 |
 | `--providers "a,b"` | any of `openai,gemini,anthropic,perplexity` |
 | `--competitors "a,b"` | competitor names to count |
+| `--match-case` | match brand and competitor names case-sensitively |
 | `--maxTokens n` | output token cap, default 350 |
 | `--search list\|all` | turn on web search, e.g. `openai,anthropic` |
 | `--maxSearches n` | max searches per request, default 2 |
@@ -82,6 +83,16 @@ later. Perplexity has no batch discount, so `submit` just calls it directly.
 OpenAI goes through the Responses API with the `web_search` tool, Anthropic uses its `web_search`
 tool, Gemini uses `google_search` grounding. The model doesn't change, but the output cap goes up
 to 800 tokens and the results are cached separately from the no-search ones.
+
+## How names are matched
+
+A name has to appear as a whole word: `track` doesn't match "tracking", `Pitch` doesn't match
+"Pitchbook". Brand and aliases ignore case. A competitor written as one capitalised word (`Pitch`,
+`Notion`, `Slack`) is matched case-sensitively, since those are usually also ordinary words and
+"pitch deck" shouldn't count as a mention of Pitch. Sentence-initial uses can still slip through.
+
+If your own brand is a common word, add `--match-case`. Put the domain in `--alias` too, since
+answers often mention it on its own (`--alias "papertrack.io"`).
 
 ## When something goes wrong
 

@@ -32,6 +32,11 @@ test('--questions-file skips blank lines and # comments, and merges with --q', (
   assert.deepEqual(o.questions, ['a', 'b', 'c']);
 });
 
+test('--match-case is off by default', () => {
+  assert.equal(parseOptions(['--brand', 'x']).matchCase, false);
+  assert.equal(parseOptions(['--brand', 'x', '--match-case']).matchCase, true);
+});
+
 test('--help', () => {
   assert.equal(parseOptions(['--help']).cmd, 'help');
 });

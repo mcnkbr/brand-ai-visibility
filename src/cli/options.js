@@ -34,6 +34,7 @@ export function parseOptions(argv = process.argv.slice(2), readFile = (f) => rea
       timeout: { type: 'string', default: '60' },
       retries: { type: 'string', default: '3' },
       'by-question': { type: 'boolean', default: false },
+      'match-case': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -72,6 +73,7 @@ export function parseOptions(argv = process.argv.slice(2), readFile = (f) => rea
     timeout: posInt('timeout', v.timeout),
     retries: nonNegInt('retries', v.retries),
     byQuestion: v['by-question'],
+    matchCase: v['match-case'],
     fresh: v.fresh,
     search: new Set(searchList),
   };

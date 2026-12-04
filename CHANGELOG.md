@@ -27,6 +27,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version
 - Comments, CLI messages, tests and docs are in English.
 
 ### Fixed
+- Brand and competitor matching used plain substring search, so a competitor called `Pitch` was counted
+  in every answer containing "pitch deck". Names now match as whole words, common-word competitors are
+  matched case-sensitively, and `--match-case` is available for the rest.
 - A corrupt `batches.json` used to be treated as "no batches", which would have resent everything.
   It now stops the run with an error.
 - One leftover Turkish string in the Gemini adapter.

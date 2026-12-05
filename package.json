@@ -4,6 +4,14 @@
   "description": "CLI that measures how often ChatGPT, Gemini, Claude and Perplexity mention your brand, built to cost as little as possible",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mcnkbr/brand-ai-visibility.git"
+  },
+  "homepage": "https://github.com/mcnkbr/brand-ai-visibility#readme",
+  "bugs": {
+    "url": "https://github.com/mcnkbr/brand-ai-visibility/issues"
+  },
   "private": true,
   "main": "src/index.js",
   "exports": {
@@ -21,6 +29,8 @@
   },
   "keywords": [
     "ai-visibility",
+    "generative-engine-optimization",
+    "ai-search",
     "geo",
     "llm",
     "brand-monitoring",

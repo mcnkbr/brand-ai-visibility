@@ -1,7 +1,12 @@
 # brand-ai-visibility
 
-Checks how often ChatGPT, Gemini, Claude and Perplexity mention your brand when someone asks a
-question you care about, and tries to do it as cheaply as possible.
+[![CI](https://github.com/mcnkbr/brand-ai-visibility/actions/workflows/ci.yml/badge.svg)](https://github.com/mcnkbr/brand-ai-visibility/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Node 20+](https://img.shields.io/badge/node-%3E%3D20-brightgreen)
+
+An open-source CLI for AI search visibility and generative engine optimization (GEO). It checks how
+often ChatGPT, Gemini, Claude and Perplexity mention your brand when someone asks a question you
+care about, and tries to do it as cheaply as possible.
 
 You give it a brand and one or more questions. It asks each provider a few times and tells you
 whether the brand showed up, where in the list, whether it was cited, and which competitors

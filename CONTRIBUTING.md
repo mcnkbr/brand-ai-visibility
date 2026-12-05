@@ -27,6 +27,9 @@ and pass the tests.
 
 ## Notes
 
+Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Questions and
+ideas are welcome in GitHub Discussions, and issues labelled `good first issue` are a good place to start.
+
 No runtime dependencies, please. The project only uses what Node ships with. How the pieces fit
 together and how to add a provider is in [docs/architecture.md](docs/architecture.md). If you
 couldn't verify an assumption (a price, an API response shape), put that in a comment and in the

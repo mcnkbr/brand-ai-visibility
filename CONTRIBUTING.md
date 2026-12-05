@@ -2,7 +2,9 @@
 
 ```bash
 nvm use      # Node 20+, see .nvmrc
-npm test     # nothing to install
+npm install  # dev tools only (ESLint), the tool itself has no runtime dependencies
+npm run lint
+npm test
 ```
 
 The tests talk to the fake server in `tests-support/mock-server.js`, never to a real API. If you
@@ -17,7 +19,7 @@ and pass the tests.
 
 ## Before opening a PR
 
-- `npm test` passes
+- `npm run lint` and `npm test` pass
 - new behaviour has a test (a new provider is covered by `adapters.test.js`, add an e2e flow too)
 - `CHANGELOG.md` has a line under Unreleased
 - if the cache key format changed, say so, because it invalidates existing caches

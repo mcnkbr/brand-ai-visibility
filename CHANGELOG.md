@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version
 ## [Unreleased]
 
 ### Added
+- ESLint (`npm run lint`), run in CI before the tests.
 - `--format json|csv` and `--output <file>` to export the result (CSV is one row per provider, or per
   question and provider with `--by-question`).
 - Grok (xAI, `XAI_API_KEY`) and DeepSeek (`DEEPSEEK_API_KEY`) providers. Both are direct calls with no

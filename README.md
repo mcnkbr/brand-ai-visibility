@@ -18,7 +18,7 @@ appeared instead. No dependencies, just Node 20+.
 git clone <repo-url>
 cd brand-ai-visibility
 cp .env.example .env     # add your keys, providers without one are skipped
-npm test                 # optional, never touches a real API
+npm test                 # optional, never touches a real API (npm install first if you want to lint too)
 ```
 
 ## Usage

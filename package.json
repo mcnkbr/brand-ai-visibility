@@ -22,6 +22,7 @@
   },
   "scripts": {
     "start": "node bin/visibility.js",
+    "lint": "eslint .",
     "test": "node --test"
   },
   "engines": {
@@ -38,5 +39,10 @@
     "gemini",
     "anthropic",
     "perplexity"
-  ]
+  ],
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0"
+  }
 }

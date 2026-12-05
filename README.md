@@ -41,6 +41,8 @@ node bin/visibility.js run --brand papertrack --search all --samples 1 --maxSear
 
 `npm link` gives you a `brand-visibility` command if you prefer that.
 
+![Example output of a run with two questions and four samples](docs/result.png)
+
 | Option | |
 |---|---|
 | `--brand` | brand to look for (required) |

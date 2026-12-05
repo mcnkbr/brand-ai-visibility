@@ -35,6 +35,8 @@ export function parseOptions(argv = process.argv.slice(2), readFile = (f) => rea
       retries: { type: 'string', default: '3' },
       'by-question': { type: 'boolean', default: false },
       'match-case': { type: 'boolean', default: false },
+      format: { type: 'string', default: 'table' },
+      output: { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -43,6 +45,9 @@ export function parseOptions(argv = process.argv.slice(2), readFile = (f) => rea
   if (cmd === 'help') return { cmd };
   if (!COMMANDS.includes(cmd)) throw new Error(`Unknown command: ${cmd} (use ${COMMANDS.join(' | ')})`);
   if (!v.brand) throw new Error('--brand is required (e.g. --brand papertrack)');
+
+  if (!['table', 'json', 'csv'].includes(v.format)) throw new Error(`--format must be table, json or csv (got ${v.format})`);
+  if (v.output && v.format === 'table') throw new Error('--output needs --format json or --format csv');
 
   const providers = list(v.providers);
   for (const p of providers) {
@@ -74,6 +79,8 @@ export function parseOptions(argv = process.argv.slice(2), readFile = (f) => rea
     retries: nonNegInt('retries', v.retries),
     byQuestion: v['by-question'],
     matchCase: v['match-case'],
+    format: v.format,
+    output: v.output,
     fresh: v.fresh,
     search: new Set(searchList),
   };

@@ -22,6 +22,9 @@ options:
   --timeout <seconds>       give up on a request after this long (default 60)
   --retries <n>             retries on timeouts, 429 and 5xx, 0 to disable (default 3)
   --by-question             also print the mention rate for each question
+  --format <table|json|csv> how to print the result (default table). json and csv go to stdout,
+                            everything else goes to stderr, so you can pipe it
+  --output <file>           write the json or csv to a file instead of stdout
   --match-case              match brand and competitor names case-sensitively
   --fresh                   ignore the cache
   -h, --help                show this

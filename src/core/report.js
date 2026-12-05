@@ -1,6 +1,28 @@
 import { writeAtomic } from '../lib/fs.js';
 import { isSearch } from '../providers/index.js';
+import { toCsv } from './export.js';
 import { MIN_USEFUL_N, pct, samplesFor, wilson } from './stats.js';
+
+const r4 = (x) => (x == null ? '' : Number(x.toFixed(4)));
+
+// flat rows for --format csv: per provider, or per question and provider with --by-question
+function csvRows({ opts, summary, stats, byQuestion }) {
+  if (opts.byQuestion) {
+    return byQuestion.filter((x) => x.n).map((x) => ({
+      question: x.question, provider: x.provider, runs: x.n, mentions: x.mentions,
+      mentionRate: r4(x.rate), ci95Low: r4(x.ci95?.[0]), ci95High: r4(x.ci95?.[1]),
+    }));
+  }
+  return stats.map((s) => {
+    const sm = summary.find((r) => r.provider === s.provider);
+    return {
+      provider: s.provider, model: sm.model, runs: s.n, mentions: s.mentions,
+      mentionRate: r4(s.rate), ci95Low: r4(s.ci95?.[0]), ci95High: r4(s.ci95?.[1]),
+      avgRank: sm.avgRank === '-' ? '' : sm.avgRank, cited: sm.cited, searches: sm.searches,
+      errors: sm.errors, costUSD: sm.costUSD,
+    };
+  });
+}
 
 const interval = (hits, n) => {
   const ci = wilson(hits, n);
@@ -68,8 +90,18 @@ export async function report(ctx, results, errors = [], pendingBy = {}) {
   }
   log('Cost of this run: $' + total.toFixed(5));
   for (const e of errors) log(`ERROR [${e.p}]`, e.error);
-  await writeAtomic(ctx.store.resultsPath,
-    JSON.stringify({ brand: opts.brand, summary, stats, byQuestion, results, errors }, null, 2));
+  const payload = { brand: opts.brand, summary, stats, byQuestion, results, errors };
+  await writeAtomic(ctx.store.resultsPath, JSON.stringify(payload, null, 2));
   log(`Details: ${ctx.store.resultsPath}`);
+
+  if (opts.format !== 'table') {
+    const text = opts.format === 'json'
+      ? JSON.stringify(payload, null, 2) + '\n'
+      : toCsv(csvRows({ opts, summary, stats, byQuestion }));
+    if (opts.output) {
+      await writeAtomic(opts.output, text);
+      log(`Wrote ${opts.format} to ${opts.output}`);
+    } else ctx.out(text.replace(/\r?\n$/, ''));
+  }
   return { summary, stats, byQuestion, total };
 }

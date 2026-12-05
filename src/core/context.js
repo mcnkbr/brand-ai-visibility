@@ -12,6 +12,7 @@ export function createContext(opts, {
   env = process.env,
   cwd = process.cwd(),
   log = console.log,
+  out = console.log,
   warn = console.warn,
   table = console.table,
   httpDeps = {},
@@ -30,6 +31,7 @@ export function createContext(opts, {
     store: createStore(join(cwd, '.visibility')),
     analyze: makeAnalyzer({ brand: opts.brand, aliases: opts.aliases, competitors: opts.competitors, matchCase: opts.matchCase }),
     log,
+    out,
     warn,
     table,
   };

@@ -53,3 +53,10 @@ test('--timeout, --retries and --by-question', () => {
   assert.throws(() => parseOptions(['--brand', 'x', '--retries=-1']), /0 or a positive integer/);
   assert.throws(() => parseOptions(['--brand', 'x', '--timeout', '0']), /positive integer/);
 });
+
+test('--format and --output', () => {
+  assert.equal(parseOptions(['--brand', 'x']).format, 'table');
+  assert.equal(parseOptions(['--brand', 'x', '--format', 'csv', '--output', 'a.csv']).output, 'a.csv');
+  assert.throws(() => parseOptions(['--brand', 'x', '--format', 'xml']), /--format must be/);
+  assert.throws(() => parseOptions(['--brand', 'x', '--output', 'a.csv']), /--output needs/);
+});

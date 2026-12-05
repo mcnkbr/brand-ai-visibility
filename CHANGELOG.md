@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version
 ## [Unreleased]
 
 ### Added
+- `--format json|csv` and `--output <file>` to export the result (CSV is one row per provider, or per
+  question and provider with `--by-question`).
 - Grok (xAI, `XAI_API_KEY`) and DeepSeek (`DEEPSEEK_API_KEY`) providers. Both are direct calls with no
   web search and no batch discount.
 - Timeouts (`--timeout`) and retries with backoff (`--retries`) for timeouts, network errors, 429 and 5xx,

@@ -37,6 +37,9 @@ node bin/visibility.js run --brand papertrack --questions-file questions.txt
 
 # with web search (same models, see below)
 node bin/visibility.js run --brand papertrack --search all --samples 1 --maxSearches 2
+
+# export for a spreadsheet or another tool
+node bin/visibility.js run --brand papertrack --format csv --output result.csv
 ```
 
 `npm link` gives you a `brand-visibility` command if you prefer that.
@@ -59,6 +62,8 @@ node bin/visibility.js run --brand papertrack --search all --samples 1 --maxSear
 | `--timeout s` | give up on a request after this many seconds, default 60 |
 | `--retries n` | retries on timeouts, 429 and 5xx, `0` turns it off, default 3 |
 | `--by-question` | also print the mention rate for each question |
+| `--format table\|json\|csv` | how to print the result, default `table`. `json` and `csv` go to stdout and all other messages to stderr, so you can pipe them |
+| `--output f` | write the `json` or `csv` to a file instead of stdout |
 | `--fresh` | ignore the cache |
 
 The output is a summary table (mention rate with its 95% interval, average position, citations, searches, cost) and

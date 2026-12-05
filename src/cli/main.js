@@ -21,7 +21,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
       if (!opts.providers.length) throw new Error('No API keys found (see .env.example)');
     }
 
-    const ctx = createContext(opts, { env });
+    const ctx = createContext(opts, { env, ...(opts.format === 'table' ? {} : { log: console.error, table: () => {} }) });
     await ctx.store.init();
     await COMMAND_FNS[opts.cmd](ctx);
     return 0;

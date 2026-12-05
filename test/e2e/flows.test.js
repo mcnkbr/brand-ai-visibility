@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startMock } from '../../tests-support/mock-server.js';
@@ -216,5 +216,42 @@ test('a small run warns that the rates are rough', async () => {
   try {
     await run(ctx);
     assert.ok(logs.some((l) => l.startsWith('Note:') && /perplexity has fewer than 10 answers/.test(l)));
+  } finally { await cleanup(); }
+});
+
+test('--format json prints the full payload, --format csv one row per provider', async () => {
+  const json = await setup(['--providers', 'openai,perplexity', '--format', 'json']);
+  try {
+    const outs = [];
+    json.ctx.out = (t) => outs.push(t);
+    await run(json.ctx);
+    const data = JSON.parse(outs.join('\n'));
+    assert.equal(data.brand, 'papertrack');
+    assert.equal(data.results.length, 4);
+    assert.equal(data.summary.length, 2);
+  } finally { await json.cleanup(); }
+
+  const csv = await setup(['--providers', 'openai,perplexity', '--format', 'csv']);
+  try {
+    const outs = [];
+    csv.ctx.out = (t) => outs.push(t);
+    await run(csv.ctx);
+    const lines = outs.join('\n').split('\r\n');
+    assert.equal(lines[0], 'provider,model,runs,mentions,mentionRate,ci95Low,ci95High,avgRank,cited,searches,errors,costUSD');
+    assert.match(lines[1], /^openai,gpt-4o-mini,2,2,1,/);
+    assert.equal(lines.length, 3);
+  } finally { await csv.cleanup(); }
+});
+
+test('--output writes the csv to a file instead of stdout', async () => {
+  const { ctx, cleanup } = await setup(['--providers', 'openai', '--format', 'csv']);
+  try {
+    const outs = [];
+    ctx.out = (t) => outs.push(t);
+    ctx.opts.output = join(tmpdir(), `out-${Date.now()}.csv`);
+    await run(ctx);
+    assert.equal(outs.length, 0);
+    assert.match(await readFile(ctx.opts.output, 'utf8'), /^provider,model,runs/);
+    await rm(ctx.opts.output, { force: true });
   } finally { await cleanup(); }
 });

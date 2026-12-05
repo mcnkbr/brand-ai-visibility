@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "CLI that measures how often ChatGPT, Gemini, Claude and Perplexity mention your brand, built to cost as little as possible",
   "type": "module",
+  "license": "MIT",
   "private": true,
   "main": "src/index.js",
   "exports": {

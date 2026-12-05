@@ -9,7 +9,7 @@ test('defaults', () => {
   assert.equal(o.samples, 3);
   assert.deepEqual(o.questions, [DEFAULT_QUESTION]);
   assert.equal(o.search.size, 0);
-  assert.equal(o.providers.length, 4);
+  assert.equal(o.providers.length, 6);
 });
 
 test('--brand is required', () => {

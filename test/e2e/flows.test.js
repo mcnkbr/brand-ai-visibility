@@ -13,8 +13,10 @@ async function setup(argv = [], mockOpts, ctxOpts = {}) {
   const cwd = await mkdtemp(join(tmpdir(), 'visibility-'));
   const env = {
     OPENAI_API_KEY: 'k', GEMINI_API_KEY: 'k', ANTHROPIC_API_KEY: 'k', PERPLEXITY_API_KEY: 'k',
+    XAI_API_KEY: 'k', DEEPSEEK_API_KEY: 'k',
     OPENAI_BASE_URL: `${mock.url}/openai`, GEMINI_BASE_URL: `${mock.url}/gemini`,
     ANTHROPIC_BASE_URL: `${mock.url}/anthropic`, PERPLEXITY_BASE_URL: `${mock.url}/perplexity`,
+    GROK_BASE_URL: `${mock.url}/grok`, DEEPSEEK_BASE_URL: `${mock.url}/deepseek`,
   };
   const opts = parseOptions(['--brand', 'papertrack', '--samples', '2', '--competitors', 'DocSend', ...argv]);
   const sleeps = [];
@@ -31,7 +33,7 @@ async function setup(argv = [], mockOpts, ctxOpts = {}) {
 }
 const row = (summary, p) => summary.find((s) => s.provider === p);
 
-test('run: 4 providers x 2 samples, brand is found, second run is served from cache', async () => {
+test('run: 6 providers x 2 samples, brand is found, second run is served from cache', async () => {
   const { mock, ctx, cleanup } = await setup();
   try {
     const first = await run(ctx);
@@ -68,7 +70,7 @@ test('submit + collect: pending first, then done, with the batch discount applie
     const c2 = await collect(ctx); // everything finished
     assert.deepEqual(c2.pendingBy, {});
     assert.equal(row(c2.summary, 'openai').runs, 2);
-    assert.equal(c2.results.length, 8);
+    assert.equal(c2.results.length, 12);
     assert.equal(c2.errors.length, 0);
 
     // batch cost per request: (70*0.15 + 100*0.6) / 1e6 * 0.5 = 3.525e-5

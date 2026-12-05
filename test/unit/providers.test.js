@@ -59,6 +59,18 @@ test('perplexity: reads the citations field', () => {
   assert.deepEqual(r.citations, ['https://c.com']);
 });
 
+test('grok and deepseek: plain chat format in and out, no tools even with search on', () => {
+  const ctx = mk('--search', 'grok,deepseek');
+  for (const p of ['grok', 'deepseek']) {
+    const b = buildBody(p, 'q', ctx);
+    assert.equal(b.model, cfg[p].model);
+    assert.equal(b.tools, undefined);
+    assert.equal(b.messages.at(-1).content, 'q');
+    assert.deepEqual(PARSE[p]({ choices: [{ message: { content: 'x' } }], usage: { prompt_tokens: 3, completion_tokens: 4 } }),
+      { text: 'x', citations: [], searches: 0, inTok: 3, outTok: 4 });
+  }
+});
+
 test('with search off there are no tools and OpenAI uses the chat format', () => {
   const ctx = mk();
   assert.ok(buildBody('openai', 'q', ctx).messages);

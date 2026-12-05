@@ -1,5 +1,5 @@
-// Fake versions of the four APIs (OpenAI, Anthropic, Gemini, Perplexity), used by the tests only.
-// Each one lives under its own prefix: /openai, /anthropic, /gemini, /perplexity.
+// Fake versions of the six APIs (OpenAI, Anthropic, Gemini, Perplexity, Grok, DeepSeek), used by the tests only.
+// Each one lives under its own prefix: /openai, /anthropic, /gemini, /perplexity, /grok, /deepseek.
 import http from 'node:http';
 
 export const TEXT = '1. DocSend - sharing analytics\n2. Papertrack - tracks who read it\n3. Papermark - open source';
@@ -97,6 +97,9 @@ export async function startMock({ openaiPendingPolls = 1, flaky: flakyRoutes = {
 
     // ---- Perplexity ----
     if (M === 'POST' && P === '/perplexity/chat/completions') return json(pplx);
+
+    // ---- Grok and DeepSeek (plain chat completions) ----
+    if (M === 'POST' && (P === '/grok/v1/chat/completions' || P === '/deepseek/chat/completions')) return json(chat);
 
     json({ error: `mock: unknown route ${M} ${P}` }, 404);
   });

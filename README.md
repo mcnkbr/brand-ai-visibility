@@ -5,7 +5,7 @@
 ![Node 20+](https://img.shields.io/badge/node-%3E%3D20-brightgreen)
 
 An open-source CLI for AI search visibility and generative engine optimization (GEO). It checks how
-often ChatGPT, Gemini, Claude and Perplexity mention your brand when someone asks a question you
+often ChatGPT, Gemini, Claude, Perplexity, Grok and DeepSeek mention your brand when someone asks a question you
 care about, and tries to do it as cheaply as possible.
 
 You give it a brand and one or more questions. It asks each provider a few times and tells you
@@ -50,7 +50,7 @@ node bin/visibility.js run --brand papertrack --search all --samples 1 --maxSear
 | `--q "question"` | a question, can be repeated. Without any, a sample question is used |
 | `--questions-file f` | one question per line, `#` starts a comment |
 | `--samples n` | answers per question and provider, default 3 |
-| `--providers "a,b"` | any of `openai,gemini,anthropic,perplexity` |
+| `--providers "a,b"` | any of `openai,gemini,anthropic,perplexity,grok,deepseek` |
 | `--competitors "a,b"` | competitor names to count |
 | `--match-case` | match brand and competitor names case-sensitively |
 | `--maxTokens n` | output token cap, default 350 |
@@ -74,7 +74,7 @@ git ignores.
 - Gemini's thinking is switched off.
 - Web search is off unless you ask for it, because it multiplies the cost by roughly ten.
 
-For 20 questions at 3 samples across all four providers I get about $0.40 a week without search
+For 20 questions at 3 samples across OpenAI, Gemini, Anthropic and Perplexity I get about $0.40 a week without search
 and $4 to $6 with it. There's a spreadsheet with the model behind those numbers in
 [`docs/cost-model.xlsx`](docs/cost-model.xlsx). Prices in it are approximations, check them
 against the providers' pricing pages before relying on them.
@@ -83,7 +83,7 @@ against the providers' pricing pages before relying on them.
 
 `submit` skips anything that's already cached or sitting in a pending batch, so running it twice
 doesn't send duplicates. `collect` shows unfinished batches as pending and you can run it again
-later. Perplexity has no batch discount, so `submit` just calls it directly.
+later. Perplexity, Grok and DeepSeek have no batch discount here, so `submit` just calls them directly. Grok and DeepSeek have no web search in this tool.
 
 ### Web search
 
@@ -140,7 +140,7 @@ src/core/            jobs, analysis, cost, report, store, config (no network)
 src/providers/       one file per provider, same interface
 src/lib/             http client (timeouts, retries), atomic writes, lock file
 test/unit, test/e2e  tests, no real network
-tests-support/       fake versions of the four APIs
+tests-support/       fake versions of the provider APIs
 docs/                architecture notes and the cost model
 ```
 

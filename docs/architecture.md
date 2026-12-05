@@ -7,7 +7,7 @@ bin/visibility.js
   -> src/cli/          args, .env, help, picks the command
   -> src/commands/     run, submit, collect
   -> src/core/         jobs, analyze, cost, stats, report, store, config, context (no network)
-  -> src/providers/    openai, gemini, anthropic, perplexity
+  -> src/providers/    openai, gemini, anthropic, perplexity, grok, deepseek
   -> src/lib/          http (timeouts, retries), fs (atomic writes), lock
 ```
 

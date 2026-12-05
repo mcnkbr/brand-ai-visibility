@@ -4,9 +4,10 @@ import { BATCHABLE, KEY_ENV, PROVIDERS, PROVIDER_NAMES } from '../../src/provide
 import { buildConfig } from '../../src/core/config.js';
 
 test('registered providers', () => {
-  assert.deepEqual(PROVIDER_NAMES, ['openai', 'gemini', 'anthropic', 'perplexity']);
+  assert.deepEqual(PROVIDER_NAMES, ['openai', 'gemini', 'anthropic', 'perplexity', 'grok', 'deepseek']);
   assert.deepEqual(BATCHABLE, ['openai', 'gemini', 'anthropic']);
   assert.equal(KEY_ENV.gemini, 'GEMINI_API_KEY');
+  assert.equal(KEY_ENV.grok, 'XAI_API_KEY');
 });
 
 for (const [name, a] of Object.entries(PROVIDERS)) {

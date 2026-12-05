@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version
 ## [Unreleased]
 
 ### Added
+- Grok (xAI, `XAI_API_KEY`) and DeepSeek (`DEEPSEEK_API_KEY`) providers. Both are direct calls with no
+  web search and no batch discount.
 - Timeouts (`--timeout`) and retries with backoff (`--retries`) for timeouts, network errors, 429 and 5xx,
   honouring `Retry-After`.
 - Atomic writes for the cache, the batch list and `results.json`, and a lock so `submit` and `collect`

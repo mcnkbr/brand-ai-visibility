@@ -4,10 +4,12 @@ import { openai } from './openai.js';
 import { gemini } from './gemini.js';
 import { anthropic } from './anthropic.js';
 import { perplexity } from './perplexity.js';
+import { grok } from './grok.js';
+import { deepseek } from './deepseek.js';
 
 export { isSearch, maxTok } from './shared.js';
 
-export const PROVIDERS = { openai, gemini, anthropic, perplexity };
+export const PROVIDERS = { openai, gemini, anthropic, perplexity, grok, deepseek };
 export const PROVIDER_NAMES = Object.keys(PROVIDERS);
 export const BATCHABLE = PROVIDER_NAMES.filter((n) => PROVIDERS[n].batchable);
 export const KEY_ENV = Object.fromEntries(PROVIDER_NAMES.map((n) => [n, PROVIDERS[n].keyEnv]));
